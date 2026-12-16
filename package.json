@@ -1,0 +1,13 @@
+{
+  "name": "jayi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.cjs --desktop",
+    "build": "node build.cjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

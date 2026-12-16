@@ -1,0 +1,130 @@
+﻿jayi
+
+Double-click Start jayi.cmd and keep its window open. The local site opens
+at http://127.0.0.1:4392/ on your computer. Use Ctrl+C to stop the server.
+Node.js is required. No extra packages or keys are needed.
+
+BROWSE
+Jayi opens directly into the library. Anyone who can reach the site
+can use it. Saved titles, history and progress stay in the current browser
+and are shared by people using the same browser profile and site address.
+Use the shortcuts on Home or the Genres and Collections menus on Movies,
+Series and Anime. Pick a collection first to narrow it by genre.
+Choose All titles to clear filters. Coming soon opens that tab's calendar.
+Calendar shows selected upcoming releases by month. Filter by type or
+choose a date to check for additional series and anime episodes. Choose
+the same date again to return to the month. The arrow beside a listing
+opens its source. Theater dates are US dates when marked. Release dates
+can change and do not guarantee that a stream is available.
+Live dates come from Cinemeta, TVmaze and AniList. If unavailable, the
+site keeps cached premieres and a selection of announced releases.
+
+Movies, Series and Anime each have their own search field. Press / to
+focus it. Clear it to return to browsing. Choose Search all in the header
+to search every category together. Choose a title for details.
+In Movies, click Horror or type Horror in the Movies search bar. Scroll
+to see the next batch, or choose Load more movies below the last row.
+Horror includes built-in listings and checks Cinemeta for more. If that
+catalog stops or is unavailable, Jayi checks IMDbAPI (api.imdbapi.dev).
+Choose Retry below the posters if both catalogs are unavailable. The
+listings are movie details only. Playback requires a working source.
+Direct link: http://127.0.0.1:4392/#movies/genre/Horror
+Press Play to open a dedicated #watch page. Hovering never starts a stream.
+Use Back to return to your library. Choose Keep watching or press Escape
+to cancel leaving the player. Choose Exit player to leave. Closing or
+refreshing a tab may show the browser's own warning instead.
+Change seasons, pick episodes or enable
+optional autoplay in the episode list. Saved titles and progress are local
+to your browser and site address.
+
+HISTORY
+Open My List > Watch history for the last 100 distinct movies and episodes.
+Select an episode to reopen it. Aniweeb entries say Opened because that
+player does not report playback. Clear history leaves saved titles and
+Continue watching alone. Use the same browser profile and desktop address.
+Private browsing and clearing site data can erase these records.
+
+WATCH
+Mr. Robot, season 1, episode 1 opens at
+http://127.0.0.1:4392/#watch/tt4158110/0 while the desktop server is running.
+The pilot opens in Stellar first. If the player does not respond within
+18 seconds, Jayi tries BingeAPI. If the player loads but the video stalls,
+choose another player below the video. Stellar is also available on the
+other Mr. Robot episodes. Use its own controls inside the video.
+
+For any player, click Fullscreen next to Reload underneath the video.
+F also works when the Jayi page has keyboard focus. If fullscreen is
+unavailable, the player fills the browser window. Press Esc or use the
+button in the top right of the expanded player to return.
+
+Stellar receives the site origin, the show and episode numbers, and any
+saved resume time. Its frame blocks popups and top-level navigation.
+The provider describes its embeds as ad-free. Jayi cannot verify the
+content of external players.
+
+BingeAPI is the default player for movies and TV episodes. Press Play
+inside the player if the browser pauses it. Select a different server
+inside BingeAPI, use Reload, or switch to Direct below the video.
+For series, Try another server changes the preferred servers for the
+current episode. If BingeAPI reports that all sources failed, Jayi tries
+Direct. A blank frame may require switching manually.
+
+BingeAPI runs in a separate frame and receives the title ID and episode.
+It advertises no ads. Jayi cannot verify or filter the content of that
+frame or the streams it delivers. Switch to Direct to close the frame.
+Do not install software or provide login or payment details to a player.
+Source availability and quality depend on third parties and your region.
+Use sources you have permission to access.
+
+Direct uses Jayi's built-in player. It tries fixed media links for the
+Classics & short films row, then looks for direct streams. Series episode
+links can vary. The classic titles use Internet Archive. The short films
+Sintel and Big Buck Bunny are by the Blender Foundation (CC BY 3.0,
+https://creativecommons.org/licenses/by/3.0/) and linked through the
+Google video sample collection.
+
+Direct uses the WebStreamrMBG indexes and MiruroAPI for anime, with
+AniList and ani.zip for title matching. The local server can retry
+a failed source lookup. OpenSubtitles via Stremio provides optional
+caption tracks. HLS.js loads from jsDelivr. The Direct player disables
+HLS.js interstitials. Ads recorded into a video may still appear.
+
+On Direct, tap the picture or move your pointer to see the controls.
+Use Space or K for play and pause, J and L to skip ten seconds, F for
+full screen and M for mute. BingeAPI has its own on-screen controls.
+Continue watching and autoplay depend on playback events.
+
+PHONE
+Run Start for Wi-Fi.cmd only on trusted private Wi-Fi. Open the address
+shown in the window. Anyone on that network can use Jayi. Close the
+window to stop sharing.
+
+ANIME
+Open Anime or search a title. Use Load more anime, More airing anime
+or More anime results to continue through the catalog. Seasons can have
+separate listings. The anime catalog uses AniList with Jikan as a backup.
+
+Anime opens in Aniweeb by default. Choose BingeAPI or Direct below the
+video if needed. A manual choice stays active while changing episodes
+of that title. Reloading the site restores the default.
+
+Aniweeb opens the selected release by AniList or MyAnimeList ID.
+Press Play inside the player. Select Sub or Dub beneath it. Audio
+availability varies by episode. Try another server appears when
+Aniweeb lists multiple servers for that track. Use Next episode to continue.
+Jayi cannot read watch time or autoplay from Aniweeb.
+The external player receives the title ID, episode and language choice.
+It may use other providers. Jayi cannot verify their video content.
+
+Player documentation
+https://stellar.rip/en/api
+https://api.aniweeb.net/docs
+https://bingeapi.com/docs/
+
+Catalog and artwork
+https://www.tvmaze.com/shows/1871/mr-robot
+https://www.tvmaze.com/api
+https://anilist.co/
+https://v3-cinemeta.strem.io/manifest.json
+https://www.themoviedb.org/
+TVmaze data is available under CC BY-SA. This site is not endorsed by TMDB.
