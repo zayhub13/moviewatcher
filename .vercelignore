@@ -1,0 +1,9 @@
+Media/
+dist/
+.env*
+accounts.json
+sessions-*.json
+*.cmd
+*.log
+*.tmp
+node_modules/
