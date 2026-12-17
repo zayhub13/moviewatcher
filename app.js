@@ -1690,15 +1690,16 @@ function watchPlayer(c,i){
  const ep=c.eps?.[i],surface=$('#surface'),bar=$('#players')
  const isAnime=c.group==='anime'
  const isSeries=c.group==='series'&&!!ep
+ const hasDirect=directSources(c,ep).length>0
  const hasStellar=isSeries&&c.id==='tt4158110'&&numberId(c.tmdb)&&location.protocol!=='file:'
  const pilot=hasStellar&&ep.season===1&&ep.n===1
- const primary=isAnime?'anime':directSources(c,ep).length?'direct':pilot?'stellar':'hosted'
+ const primary=isAnime?'anime':hasDirect?'direct':pilot?'stellar':'hosted'
  bar.innerHTML=`<div class="source-row">
   <div class="player-tabs" role="group" aria-label="Choose player">
    ${hasStellar?'<button data-mode="stellar">Stellar</button>':''}
    ${isAnime?'<button data-mode="anime">Aniweeb</button>':''}
    <button data-mode="hosted">BingeAPI</button>
-   <button data-mode="direct">Direct</button>
+   ${hasDirect?'<button data-mode="direct">Direct</button>':''}
   </div>
   ${isAnime?'<select id="anime-track" aria-label="Anime audio"><option value="sub">Sub</option><option value="dub">Dub</option></select>':''}
   ${isAnime||isSeries?'<button class="chip" id="next-server">Try another server</button>':''}
@@ -1741,14 +1742,14 @@ function watchPlayer(c,i){
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
   if(isAnime&&mode==='anime'){
    const backup=()=>{
-    select('direct',true)
-    state.textContent='No playable Aniweeb video for this track. Switched to Direct.'
+    select('hosted',true)
+    state.textContent='No playable Aniweeb video for this track. Switched to BingeAPI.'
    }
-   mediaPlayer(c,i,attempted.has('direct')?null:backup,()=>select('anime'),true)
+   mediaPlayer(c,i,attempted.has('hosted')?null:backup,()=>select('anime'),true)
    return
   }
   if(mode==='direct'){
-   mediaPlayer(c,i,isAnime&&automatic&&!attempted.has('anime')?()=>select('anime',true):null,()=>select('direct'))
+   mediaPlayer(c,i,null,()=>select('direct'))
    return
   }
   const ctl=new AbortController(),signal=ctl.signal
@@ -1756,9 +1757,11 @@ function watchPlayer(c,i){
   const key=progressKey(c,i)
   function fallback(message){
    if(signal.aborted)return
-   const next=hasStellar?['stellar','hosted'].find(name=>!attempted.has(name)):null
-   select(next||'direct',true)
-   state.textContent=message+' Trying '+(next==='stellar'?'Stellar':next==='hosted'?'BingeAPI':'Direct')+'.'
+   const candidates=isAnime?['anime','hosted']:hasStellar?['stellar','hosted']:['hosted']
+   const next=candidates.find(name=>!attempted.has(name))
+   if(!next){state.textContent=message;return}
+   select(next,true)
+   state.textContent=message+' Trying '+(next==='stellar'?'Stellar':next==='anime'?'Aniweeb':'BingeAPI')+'.'
   }
   function sync(force){
    if(finished||!started||t<1||d<=0||t>=d||(!force&&Date.now()-last<4000))return
@@ -1880,7 +1883,7 @@ function watchPlayer(c,i){
       fallback('BingeAPI could not play this episode.')
       return
      }
-     state.textContent=isSeries?'One server failed. If playback stalls, choose Try another server or Direct.':'This server had trouble. Try another server in BingeAPI or switch to Direct.'
+     state.textContent=isSeries?'One server failed. If playback stalls, choose Try another server.':'This server had trouble. Try another server in BingeAPI.'
      return
     }
     if(isSeries&&event==='serverchange'&&typeof info==='string'&&!started){
@@ -1891,17 +1894,17 @@ function watchPlayer(c,i){
    frame.onerror=()=>{
     if(signal.aborted)return
     if(isAnime||isSeries)fallback('BingeAPI could not load.')
-    else state.textContent='BingeAPI is unavailable. Switch to Direct to try another source.'
+    else state.textContent='BingeAPI is unavailable right now.'
    }
    waitTimer=setTimeout(()=>{
-    if(!started)state.textContent=hasStellar?'Press Play inside the video. If the screen stays blank, choose Stellar or Direct.':isSeries?'Press Play inside the video. If the screen stays blank, choose Try another server or Direct.':'If the video hasn’t started, press Play in the player or switch to Direct.'
+    if(!started)state.textContent=hasStellar?'Press Play inside the video. If the screen stays blank, choose Stellar.':isSeries?'Press Play inside the video. If the screen stays blank, choose Try another server.':'If the video hasn’t started, press Play in the player.'
    },15000)
    surface.replaceChildren(frame)
   }
   open().catch(()=>{
    if(signal.aborted)return
-   select('direct',true)
-   state.textContent='No BingeAPI match for this episode. Trying direct video.'
+   if(isAnime&&!attempted.has('anime'))fallback('No BingeAPI match for this episode.')
+   else state.textContent='No BingeAPI match for this episode.'
   })
  }
  for(const b of buttons)b.onclick=()=>{
@@ -2101,7 +2104,8 @@ function captionMenu(signal,c,ep){
   for(let item of items.slice(0,250)){
    if(!item||item.kind==='thumbnails')continue
    if(typeof item==='string')item={url:item}
-   const url=remoteURL(item.url||item.file)
+   const rawUrl=item.url||item.file
+   const url=typeof rawUrl==='string'&&rawUrl.startsWith('/api/aniweeb?path=')?rawUrl:remoteURL(rawUrl)
    if(!item.embedded&&(!url||rows.some(r=>r.url===url)))continue
    const label=captionName(item.lang||item.language||item.label||item.name)
    const dup=rows.filter(r=>r.label===label&&r.group===group).length
@@ -2352,7 +2356,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
     const Hls=await loadHls().catch(()=>null)
     if(!live())return
     if(Hls?.isSupported()){
-     const h=engine=new Hls({maxBufferLength:24,backBufferLength:30,interstitialsController:null,enableInterstitialPlayback:false})
+     const h=engine=new Hls({maxBufferLength:24,backBufferLength:30,enableWorker:false,interstitialsController:null,enableInterstitialPlayback:false})
      const tracks=()=>{
       if(!live())return
       subs.streams(h)
