@@ -1,4 +1,4 @@
-﻿'use strict'
+'use strict'
 const $=s=>document.querySelector(s)
 const main=$('main'), panel=$('#panel')
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -1588,7 +1588,7 @@ function openAnime(c,ep,select){
  }
  frame.title=c.title+' · Episode '+episode+' · Aniweeb'
  frame.referrerPolicy='no-referrer'
- frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')
+
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
  frame.allowFullscreen=true
  frame.onerror=()=>{state.textContent='Aniweeb could not load. Try BingeAPI or Direct.'}
@@ -1779,7 +1779,7 @@ function watchPlayer(c,i){
    frame=document.createElement('iframe')
    frame.title=c.title+' · '+ep.title+' · Stellar'
    frame.referrerPolicy='strict-origin-when-cross-origin'
-   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')
+
    frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
    frame.allowFullscreen=true
    const init=()=>frame.contentWindow?.postMessage({type:'STELLAR_EMBED_INIT'},stellarOrigin)
