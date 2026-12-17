@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Script} from 'node:vm'
 import {GET} from '../api/sources.js'
+import {GET as aniweebGET} from '../api/aniweeb.js'
 
 const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8')
 test('public entry point loads calendar and library in order',()=>{
@@ -29,4 +30,18 @@ test('Vercel and the local server share the same bounded JSON response',async t=
  assert.equal((await response.json()).streams.length,80)
  assert.equal(upstream.mock.callCount(),1)
  assert.equal(new URL(upstream.mock.calls[0].arguments[0]).pathname,'/stream/series/tt4158110:1:2.json')
+})
+test('aniweeb proxy validates paths and rewrites VidCloud manifest URLs',async t=>{
+ assert.equal((await aniweebGET(new Request('https://example.org/api/aniweeb?path=https://evil.example/x'))).status,400)
+ assert.equal((await aniweebGET(new Request('https://example.org/api/aniweeb?path=/stream/other.mp4'))).status,400)
+ const upstream=t.mock.method(globalThis,'fetch',async()=>new Response(
+  '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1200\n/stream/manifest.m3u8?t=abc123\n',
+  {status:200,headers:{'Content-Type':'application/vnd.apple.mpegurl'}}
+ ))
+ const res=await aniweebGET(new Request('https://example.org/api/aniweeb?path='+encodeURIComponent('/stream/manifest.m3u8?t=root')))
+ assert.equal(res.status,200)
+ assert.equal(upstream.mock.callCount(),1)
+ assert.equal(upstream.mock.calls[0].arguments[0],'https://vidcloud.sbs/stream/manifest.m3u8?t=root')
+ const text=await res.text()
+ assert.match(text,/\/api\/aniweeb\?path=%2Fstream%2Fmanifest\.m3u8%3Ft%3Dabc123/)
 })

@@ -8,15 +8,16 @@ const root = __dirname
 const port = process.argv.includes('--wifi') ? 4391 : process.argv.includes('--desktop') ? 4392 : 4390
 const lan = process.argv.includes('--wifi')
 const sourceHandler=import('./api/sources.js')
+const aniweebHandler=import('./api/aniweeb.js')
 const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',jpg:'image/jpeg',svg:'image/svg+xml'}
-async function lookup(req,res){
+async function runApi(handler,req,res){
  const controller=new AbortController()
  res.once('close',()=>controller.abort())
  try{
   const request=new Request('http://localhost'+req.url,{
    headers:{'X-Jayi':req.headers['x-jayi']||''},signal:controller.signal
   })
-  const result=await (await sourceHandler).GET(request)
+  const result=await (await handler).GET(request)
   const data=Buffer.from(await result.arrayBuffer())
   if(!res.destroyed)res.writeHead(result.status,Object.fromEntries(result.headers)).end(data)
  }catch{if(!res.destroyed)res.writeHead(502).end()}
@@ -32,7 +33,8 @@ const server=http.createServer((req,res)=>{
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
     const url=req.url.split('?')[0]
     if(!['GET','HEAD'].includes(req.method))return fail(405)
-    if(url==='/api/sources')return req.method==='GET'?lookup(req,res):fail(405)
+    if(url==='/api/sources')return req.method==='GET'?runApi(sourceHandler,req,res):fail(405)
+    if(url==='/api/aniweeb')return req.method==='GET'?runApi(aniweebHandler,req,res):fail(405)
     const asset=['/index.html','/app.js','/calendar.js','/style.css','/logo.svg'].includes(url)
     const file=url==='/'?path.join(root,'index.html'):asset?path.join(root,url):null
     if(!file || !fs.existsSync(file)) return fail(404)

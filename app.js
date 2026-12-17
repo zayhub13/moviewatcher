@@ -1485,6 +1485,7 @@ async function toggleFullscreen(){
 const playerOrigin='https://bingeapi.st'
 const stellarOrigin='https://stellar.rip'
 const animeOrigin='https://api.aniweeb.net'
+const vidcloudOrigin='https://vidcloud.sbs'
 const animeDetailsPending=new Map()
 async function loadAnimeTitle(id){
  const [kind,value]=id.split('-')
@@ -1548,6 +1549,53 @@ function aniweebMedia(html){
   return videoLinks({sources:[{url,subtitles,isM3U8:!data.mp4}]},'Aniweeb')
  }catch{return []}
 }
+function decodeVidcloud(raw){
+ if(!raw)return null
+ if(typeof raw==='object'&&!raw.encrypted)return raw
+ const text=typeof raw==='object'&&raw.encrypted?raw.data:raw
+ if(typeof text!=='string'||!text)return null
+ try{
+  let b64=text.replaceAll('-','+').replaceAll('_','/')
+  while(b64.length%4)b64+='='
+  const bin=atob(b64)
+  const bytes=new Uint8Array(bin.length)
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)^((0x4d+(i%23))&0xff)
+  return JSON.parse(new TextDecoder().decode(bytes))
+ }catch{return null}
+}
+function vidcloudProxy(url){
+ if(location.protocol==='file:')return url
+ try{
+  const u=new URL(url)
+  if(u.origin===vidcloudOrigin&&(/^\/stream\/(?:manifest\.m3u8|subs\.vtt)$/.test(u.pathname)||u.pathname==='/api/hls/manifest'))
+   return '/api/aniweeb?path='+encodeURIComponent(u.pathname+u.search)
+ }catch{}
+ return url
+}
+async function vidcloudVideos(id,episode,track,signal){
+ for(const server of [1,3]){
+  if(signal.aborted)return []
+  const raw=await playerRequest(`${vidcloudOrigin}/embed-2/v3/e-1/getSources?id=${id}-${episode}-${server}-${track}`,signal,false,{},7000).catch(()=>null)
+  const data=decodeVidcloud(raw)
+  if(!Array.isArray(data?.sources)||!data.sources.length)continue
+  const subtitles=(Array.isArray(data.tracks)?data.tracks:[])
+   .filter(t=>t?.kind!=='thumbnails'&&!/\[ass\]/i.test(t?.label||''))
+   .map(t=>({url:t?.file||t?.url,label:t?.label||t?.lang,kind:t?.kind}))
+  const links=videoLinks({
+   sources:data.sources.map(s=>({
+    url:s?.file||s?.url,
+    subtitles,
+    isM3U8:s?.type==='hls'||/manifest\.m3u8|\/api\/hls\/manifest/i.test(s?.file||s?.url||'')
+   }))
+  },'Aniweeb')
+  if(links.length)return links.map(item=>({
+   ...item,
+   src:vidcloudProxy(item.src),
+   subs:item.subs.map(s=>typeof s==='string'?vidcloudProxy(s):{...s,url:vidcloudProxy(s?.url||s?.src||s?.file)})
+  }))
+ }
+ return []
+}
 async function aniweebVideos(c,ep,lang,signal){
  const ani=numberId(c.anilist),mal=numberId(c.mal),episode=numberId(ep?.n)
  if(!episode||(!ani&&!mal))return []
@@ -1555,16 +1603,28 @@ async function aniweebVideos(c,ep,lang,signal){
  const track=lang==='dub'?'dub':'sub'
  const query=episode+'?track='+track
  const embed=animeOrigin+'/embed/'+path+'/'+query
- let defaultNumber=0
+ let defaultNumber=0,iframeAni=0
  const readServer=async n=>{
   const page=await playerRequest(embed+(n?'&server='+n:''),signal,true,{redirect:'error'},7000)
-  if(!n)defaultNumber=numberId(page.match(/"server"\s*:\s*(\d+)/)?.[1])
+  if(!n){
+   defaultNumber=numberId(page.match(/"server"\s*:\s*(\d+)/)?.[1])
+   iframeAni=numberId(page.match(/vidcloud\.sbs\/embed\/ani\/(\d+)\//i)?.[1])
+  }
   return aniweebMedia(page)
  }
- // Check numbered servers if the default player only offers a hosted frame.
- const first=await readServer(0).catch(()=>[])
- const resolvedId=numberId(c.anilist)
- if(first.length||!resolvedId||signal.aborted)return first
+ // Check VidCloud and numbered servers if the default player only offers a hosted frame.
+ const [first,vc]=await Promise.all([
+  readServer(0).catch(()=>[]),
+  ani?vidcloudVideos(ani,episode,track,signal).catch(()=>[]):Promise.resolve([])
+ ])
+ if(first.length||signal.aborted)return first
+ if(vc.length)return vc
+ const resolvedId=numberId(c.anilist)||iframeAni
+ if(!resolvedId||signal.aborted)return []
+ if(!ani){
+  const fallback=await vidcloudVideos(resolvedId,episode,track,signal).catch(()=>[])
+  if(fallback.length||signal.aborted)return fallback
+ }
  const list=await playerRequest(animeOrigin+'/servers/ani/'+resolvedId+'/'+query,signal,false,{},4000)
  if(signal.aborted||numberId(list?.anilistId)!==resolvedId||numberId(list.episode)!==episode||
     list.track!==track||!Array.isArray(list.servers))return []
