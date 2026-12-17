@@ -39,8 +39,7 @@ to your browser and site address.
 
 HISTORY
 Open My List > Watch history for the last 100 distinct movies and episodes.
-Select an episode to reopen it. Aniweeb entries say Opened because that
-player does not report playback. Clear history leaves saved titles and
+Select an episode to reopen it. Clear history leaves saved titles and
 Continue watching alone. Use the same browser profile and desktop address.
 Private browsing and clearing site data can erase these records.
 
@@ -108,15 +107,11 @@ Anime opens in Aniweeb by default. Choose BingeAPI or Direct below the
 video if needed. A manual choice stays active while changing episodes
 of that title. Reloading the site restores the default.
 
-Aniweeb opens the selected release by AniList or MyAnimeList ID.
-Press Play inside the player. Select Sub or Dub beneath it. Audio
-availability varies by episode. Try another server appears when
-Aniweeb lists multiple servers for that track. Use Next episode to continue.
-Jayi cannot read watch time or autoplay from Aniweeb.
-The external player receives the title ID, episode and language choice.
-Jayi checks for Aniweeb's own player, skips detected third-party embeds
-and blocks pop-ups. If no server qualifies, choose another audio track
-or player. The video itself can still contain ads.
+Select Sub or Dub below the player. Jayi checks Aniweeb for video
+files and playlists and plays them with its own controls. It skips
+external player pages that can open advertising tabs. If Aniweeb has
+no playable video, Jayi tries Direct for that episode. Choose BingeAPI
+if neither has a working stream. Ads recorded in the video may remain.
 
 Player documentation
 https://stellar.rip/en/api
