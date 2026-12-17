@@ -1575,7 +1575,9 @@ function vidcloudProxy(url){
 async function vidcloudVideos(id,episode,track,signal){
  for(const server of [1,3]){
   if(signal.aborted)return []
-  const raw=await playerRequest(`${vidcloudOrigin}/embed-2/v3/e-1/getSources?id=${id}-${episode}-${server}-${track}`,signal,false,{},7000).catch(()=>null)
+  const sourcePath=`/embed-2/v3/e-1/getSources?id=${id}-${episode}-${server}-${track}`
+  const sourceUrl=location.protocol==='file:'?vidcloudOrigin+sourcePath:'/api/aniweeb?path='+encodeURIComponent(sourcePath)
+  const raw=await playerRequest(sourceUrl,signal,false,{},7000).catch(()=>null)
   const data=decodeVidcloud(raw)
   if(!Array.isArray(data?.sources)||!data.sources.length)continue
   const subtitles=(Array.isArray(data.tracks)?data.tracks:[])

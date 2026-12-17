@@ -3,6 +3,7 @@
 // open CDN. Never take an arbitrary destination URL from the browser.
 const upstream='https://vidcloud.sbs'
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}
+const ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
 function allowedPath(value){
  if(typeof value!=='string'||!value||value.length>4096||/[\r\n\\@]/.test(value))return ''
@@ -10,6 +11,7 @@ function allowedPath(value){
   const u=new URL(value,upstream)
   if(u.origin!==upstream)return ''
   const path=u.pathname+u.search
+  if(u.pathname==='/embed-2/v3/e-1/getSources'&&/^\d{1,10}-\d{1,5}-[134]-(?:sub|dub)$/.test(u.searchParams.get('id')||''))return path
   if(u.pathname==='/stream/manifest.m3u8'&&u.searchParams.has('t'))return path
   if(u.pathname==='/stream/subs.vtt'&&u.searchParams.has('t'))return path
   if(u.pathname==='/api/hls/manifest'){
@@ -42,7 +44,7 @@ export async function GET(request){
   const response=await fetch(upstream+path,{
    redirect:'error',
    signal:abort.signal,
-   headers:{Referer:upstream+'/',Origin:upstream}
+   headers:{Referer:upstream+'/',Origin:upstream,'User-Agent':ua,Accept:'*/*'}
   })
   if(!response.ok)return fail(502)
   const chunks=[]
@@ -53,13 +55,14 @@ export async function GET(request){
    chunks.push(chunk)
   }
   const body=Buffer.concat(chunks).toString('utf8')
+  const isJson=path.startsWith('/embed-2/')
   const isVtt=path.startsWith('/stream/subs.vtt')
-  const out=isVtt?body:rewriteManifest(body)
+  const out=isJson||isVtt?body:rewriteManifest(body)
   return new Response(out,{
    status:200,
    headers:{
     ...headers,
-    'Content-Type':(isVtt?'text/vtt':'application/vnd.apple.mpegurl')+'; charset=utf-8'
+    'Content-Type':(isJson?'application/json':isVtt?'text/vtt':'application/vnd.apple.mpegurl')+'; charset=utf-8'
    }
   })
  }catch{return fail(502)}
