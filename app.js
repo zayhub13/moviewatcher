@@ -1486,7 +1486,6 @@ async function toggleFullscreen(){
 const playerOrigin='https://bingeapi.st'
 const stellarOrigin='https://stellar.rip'
 const animeOrigin='https://api.aniweeb.net'
-const xxikuOrigin='https://player.xxiku.com'
 const animeDetailsPending=new Map()
 async function loadAnimeTitle(id){
  const [kind,value]=id.split('-')
@@ -1534,76 +1533,67 @@ function animeEpisodeInfo(c){
  animeDetailsPending.set(c.id,request)
  return request
 }
-function openAnime(c,ep,select,mode){
+// The iframe sandbox blocks new tabs and top-level navigation even when
+// the browser cannot inspect the cross-origin page. Skip known fallbacks.
+function incompatibleAnimePage(html){
+ return /<(?:iframe|object|embed)\b|createElement\s*\(\s*['"]iframe['"]|sandbox is not allowed|remove sandbox|http-equiv\s*=\s*["']?refresh/i.test(html)
+}
+function openAnime(c,ep,select){
  const surface=$('#surface'),state=$('#player-state'),track=$('#anime-track')
  const ani=numberId(c.anilist),mal=numberId(c.mal),episode=numberId(ep?.n)
  if(!episode||(!ani&&!mal)){select('direct');return}
- const frame=document.createElement('iframe')
- const preferred=read('language','sub')==='dub'?'dub':'sub'
- track.value=preferred
- if(mode==='xxiku'){
-  // Aniweeb's track availability only describes its own servers.
-  for(const option of track.options)option.disabled=false
-  const id=ani||'mal/'+mal
-  function loadBackup(){
-   const audio=track.value==='dub'?'dub':'sub'
-   state.textContent=''
-   frame.src=xxikuOrigin+'/embed/anime/'+id+'/'+episode+'/'+audio+'?best=1&auto=1'
-  }
-  frame.title=c.title+' · Episode '+episode+' · XXIKU'
-  frame.referrerPolicy='strict-origin-when-cross-origin'
-  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
-  frame.allowFullscreen=true
-  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')
-  frame.onerror=()=>{state.textContent='XXIKU could not load. Try Aniweeb or BingeAPI.'}
-  track.onchange=()=>{
-   write('language',track.value)
-   loadBackup()
-  }
-  flush=()=>{
-   track.onchange=null
-   frame.onerror=null
-   frame.remove()
-  }
-  loadBackup()
-  surface.replaceChildren(frame)
-  return
- }
  const next=$('#next-server')
- let current='',lookup,servers=[],server=0
- function showServer(){
-  const path=ani?'ani/'+ani:'mal/'+mal
-  frame.src=animeOrigin+'/embed/'+path+'/'+episode+'?track='+current+(server?'&server='+server:'')
- }
- function getServers(){
-  const id=numberId(c.anilist)
-  if(!id||lookup)return
-  const {signal}=lookup=new AbortController()
-  playerRequest(animeOrigin+'/servers/ani/'+id+'/'+episode+'?track='+current,signal).then(data=>{
-   if(signal.aborted||numberId(data.anilistId)!==id||numberId(data.episode)!==episode||data.track!==current||!Array.isArray(data.servers))return
-   servers=[...new Set(data.servers.map(row=>numberId(row?.server)).filter(Boolean))]
-   next.hidden=servers.length<2
-  }).catch(()=>{})
- }
- next.onclick=()=>{
-  if(servers.length<2)return
-  const index=servers.indexOf(server)
-  server=servers[index<0?1:(index+1)%servers.length]
-  showServer()
-  state.textContent='Trying Aniweeb server '+server+'.'
- }
- function load(){
-  const lang=track.value==='dub'?'dub':'sub'
-  if(current===lang){getServers();return}
+ track.value=read('language','sub')==='dub'?'dub':'sub'
+ let resolvedId=ani,current='',lookup,servers=[],server=0,frame
+ function stop(){
   lookup?.abort()
-  lookup=null
-  servers=[]
-  server=0
-  next.hidden=true
-  current=lang
-  showServer()
-  getServers()
+  if(frame){frame.onerror=null;frame.remove();frame=null}
  }
+ async function listServers(lang,signal){
+  const id=numberId(c.anilist)
+  if(!id)return []
+  const data=await playerRequest(animeOrigin+'/servers/ani/'+id+'/'+episode+'?track='+lang,signal,false,{},3000)
+  if(numberId(data?.anilistId)!==id||numberId(data.episode)!==episode||data.track!==lang||!Array.isArray(data.servers))return []
+  return [...new Set(data.servers.map(row=>numberId(row?.server)).filter(Boolean))].slice(0,8)
+ }
+ async function load(changeServer=false){
+  stop()
+  const {signal}=lookup=new AbortController()
+  const lang=track.value==='dub'?'dub':'sub'
+  current=lang
+  next.hidden=true
+  surface.innerHTML='<div class="start-screen"><strong role="status">Checking Aniweeb servers…</strong><span class="loading-line"></span></div>'
+  resolvedId=numberId(c.anilist)
+  const path=resolvedId?'ani/'+resolvedId:'mal/'+mal
+  const found=changeServer?servers:await listServers(lang,signal).catch(()=>[])
+  if(signal.aborted)return
+  servers=found
+  const index=servers.indexOf(server)
+  const order=changeServer&&index>=0?[...servers.slice(index+1),...servers.slice(0,index)]:servers
+  const deadline=Date.now()+4500
+  for(const n of order.length?order:[0]){
+   const src=animeOrigin+'/embed/'+path+'/'+episode+'?track='+lang+(n?'&server='+n:'')
+   const html=await playerRequest(src,signal,true,{redirect:'error'},Math.max(1,deadline-Date.now())).catch(()=>'')
+   if(signal.aborted)return
+   if(incompatibleAnimePage(html))continue
+   server=n
+   next.hidden=servers.length<2
+   frame=document.createElement('iframe')
+   frame.title=c.title+' · Episode '+episode+' · Aniweeb'
+   frame.referrerPolicy='no-referrer'
+   frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
+   frame.allowFullscreen=true
+   frame.setAttribute('sandbox','allow-scripts allow-same-origin')
+   frame.onerror=()=>{state.textContent='Aniweeb could not load. Try BingeAPI or Direct.'}
+   frame.src=src
+   surface.replaceChildren(frame)
+   return
+  }
+  next.hidden=servers.length<2
+  surface.innerHTML='<div class="start-screen"><strong>Aniweeb unavailable</strong><p>No compatible server was found for this episode. Try another audio track or source.</p><div class="buttons"><button class="btn" type="button">Try BingeAPI</button></div></div>'
+  surface.querySelector('button').onclick=()=>select('hosted')
+ }
+ next.onclick=()=>{state.textContent='';load(true)}
  function available(){
   for(const option of track.options)option.disabled=ep[option.value]===false&&ep[option.value==='sub'?'dub':'sub']===true
   if(ep[track.value]===false){
@@ -1611,16 +1601,10 @@ function openAnime(c,ep,select,mode){
    if(ep[other]===true){
     track.value=other
     state.textContent='Only '+other+' is listed for this episode.'
-   }else state.textContent='Aniweeb has no listed audio for this episode. Try XXIKU.'
+   }
   }
-  load()
+  if(current!==track.value||(!resolvedId&&numberId(c.anilist)&&!frame))load()
  }
- frame.title=c.title+' · Episode '+episode+' · Aniweeb'
- frame.referrerPolicy='no-referrer'
-
- frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
- frame.allowFullscreen=true
- frame.onerror=()=>{state.textContent='Aniweeb could not load. Try XXIKU for this episode.'}
  track.onchange=()=>{
   write('language',track.value)
   state.textContent=''
@@ -1628,15 +1612,12 @@ function openAnime(c,ep,select,mode){
  }
  track.addEventListener('availability',available)
  flush=()=>{
-  lookup?.abort()
+  stop()
   next.onclick=null
   track.removeEventListener('availability',available)
   track.onchange=null
-  frame.onerror=null
-  frame.remove()
  }
  available()
- surface.replaceChildren(frame)
 }
 const animeMappings=new Map()
 // The hosted TV catalog uses absolute episode numbers within One Piece arcs.
@@ -1702,7 +1683,7 @@ function watchPlayer(c,i){
  bar.innerHTML=`<div class="source-row">
   <div class="player-tabs" role="group" aria-label="Choose player">
    ${hasStellar?'<button data-mode="stellar">Stellar</button>':''}
-   ${isAnime?'<button data-mode="anime">Aniweeb</button><button data-mode="xxiku" title="Play this episode on XXIKU">XXIKU</button>':''}
+   ${isAnime?'<button data-mode="anime">Aniweeb</button>':''}
    <button data-mode="hosted">BingeAPI</button>
    <button data-mode="direct">Direct</button>
   </div>
@@ -1742,16 +1723,15 @@ function watchPlayer(c,i){
    nextServer.onclick=isSeries||mode==='hosted'?anotherServer:null
    if(hasStellar)nextServer.textContent=mode==='stellar'?'Try BingeAPI':'Try Stellar'
   }
-  const animeEmbed=isAnime&&(mode==='anime'||mode==='xxiku')
   if(isAnime){
-   $('#anime-track').hidden=!animeEmbed
-   if($('.autolabel'))$('.autolabel').hidden=animeEmbed
+   $('#anime-track').hidden=mode!=='anime'
+   if($('.autolabel'))$('.autolabel').hidden=mode==='anime'
   }
   state.textContent=''
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
-  if(animeEmbed){
-   openAnime(c,ep,select,mode)
-   if(active===mode)remember(c,i,'Opened')
+  if(isAnime&&mode==='anime'){
+   openAnime(c,ep,select)
+   if(active==='anime')remember(c,i,'Opened')
    return
   }
   if(mode==='direct'){
@@ -1926,12 +1906,12 @@ function remoteURL(s){
   if(u.protocol==='https:'&&!u.username&&!u.password&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)&&!/\.(local|localhost|internal)$/i.test(u.hostname))return u.href
  }catch{}
 }
-async function playerRequest(url,signal,asText=false,options={}){
+async function playerRequest(url,signal,asText=false,options={},timeout=13000){
  const ctl=new AbortController()
  const stop=()=>ctl.abort()
  if(signal.aborted)stop()
  signal.addEventListener('abort',stop,{once:true})
- const timer=setTimeout(stop,13000)
+ const timer=setTimeout(stop,timeout)
  try{
   const r=await fetch(url,{...options,signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'})
   if(!r.ok||+r.headers.get('content-length')>6000000)throw Error('Source unavailable')
