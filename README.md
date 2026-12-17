@@ -32,6 +32,6 @@ npm run build
 
 Saved titles, preferences and watch history stay in local storage for the current browser profile and site address. They do not transfer automatically from localhost to a deployed domain. Anyone sharing that browser profile can see its library.
 
-Jayi hosts no media files. Aniweeb opens first for anime. Its embedded player does not report position or support Jayi's autoplay feature. BingeAPI and Direct are available as alternatives. Third-party services can be unavailable or restrict playback on certain domains. Only use and publish content you have permission to distribute.
+Jayi hosts no media files. Aniweeb opens first for anime. Choose XXIKU to retry the same episode with another provider. Both players support Sub and Dub when available. Jayi does not track playback position or autoplay the next episode with these players. BingeAPI and Direct are available as alternatives. Third-party services can be unavailable or restrict playback on certain domains. Only use and publish content you have permission to distribute.
 
 See [the local guide](Read%20me.txt) for controls, catalog sources and credits, including [TVmaze](https://www.tvmaze.com/api) data under CC BY-SA.

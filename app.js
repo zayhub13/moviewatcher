@@ -1486,6 +1486,7 @@ async function toggleFullscreen(){
 const playerOrigin='https://bingeapi.st'
 const stellarOrigin='https://stellar.rip'
 const animeOrigin='https://api.aniweeb.net'
+const xxikuOrigin='https://player.xxiku.com'
 const animeDetailsPending=new Map()
 async function loadAnimeTitle(id){
  const [kind,value]=id.split('-')
@@ -1533,13 +1534,41 @@ function animeEpisodeInfo(c){
  animeDetailsPending.set(c.id,request)
  return request
 }
-function openAnime(c,ep,select){
+function openAnime(c,ep,select,mode){
  const surface=$('#surface'),state=$('#player-state'),track=$('#anime-track')
  const ani=numberId(c.anilist),mal=numberId(c.mal),episode=numberId(ep?.n)
  if(!episode||(!ani&&!mal)){select('direct');return}
  const frame=document.createElement('iframe')
  const preferred=read('language','sub')==='dub'?'dub':'sub'
  track.value=preferred
+ if(mode==='xxiku'){
+  // Aniweeb's track availability only describes its own servers.
+  for(const option of track.options)option.disabled=false
+  const id=ani||'mal/'+mal
+  function loadBackup(){
+   const audio=track.value==='dub'?'dub':'sub'
+   state.textContent=''
+   frame.src=xxikuOrigin+'/embed/anime/'+id+'/'+episode+'/'+audio+'?best=1&auto=1'
+  }
+  frame.title=c.title+' · Episode '+episode+' · XXIKU'
+  frame.referrerPolicy='strict-origin-when-cross-origin'
+  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
+  frame.allowFullscreen=true
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')
+  frame.onerror=()=>{state.textContent='XXIKU could not load. Try Aniweeb or BingeAPI.'}
+  track.onchange=()=>{
+   write('language',track.value)
+   loadBackup()
+  }
+  flush=()=>{
+   track.onchange=null
+   frame.onerror=null
+   frame.remove()
+  }
+  loadBackup()
+  surface.replaceChildren(frame)
+  return
+ }
  const next=$('#next-server')
  let current='',lookup,servers=[],server=0
  function showServer(){
@@ -1582,7 +1611,7 @@ function openAnime(c,ep,select){
    if(ep[other]===true){
     track.value=other
     state.textContent='Only '+other+' is listed for this episode.'
-   }else state.textContent='No audio tracks are listed for this episode. Try BingeAPI or Direct.'
+   }else state.textContent='Aniweeb has no listed audio for this episode. Try XXIKU.'
   }
   load()
  }
@@ -1591,7 +1620,7 @@ function openAnime(c,ep,select){
 
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
  frame.allowFullscreen=true
- frame.onerror=()=>{state.textContent='Aniweeb could not load. Try BingeAPI or Direct.'}
+ frame.onerror=()=>{state.textContent='Aniweeb could not load. Try XXIKU for this episode.'}
  track.onchange=()=>{
   write('language',track.value)
   state.textContent=''
@@ -1673,7 +1702,7 @@ function watchPlayer(c,i){
  bar.innerHTML=`<div class="source-row">
   <div class="player-tabs" role="group" aria-label="Choose player">
    ${hasStellar?'<button data-mode="stellar">Stellar</button>':''}
-   ${isAnime?'<button data-mode="anime">Aniweeb</button>':''}
+   ${isAnime?'<button data-mode="anime">Aniweeb</button><button data-mode="xxiku" title="Play this episode on XXIKU">XXIKU</button>':''}
    <button data-mode="hosted">BingeAPI</button>
    <button data-mode="direct">Direct</button>
   </div>
@@ -1713,15 +1742,16 @@ function watchPlayer(c,i){
    nextServer.onclick=isSeries||mode==='hosted'?anotherServer:null
    if(hasStellar)nextServer.textContent=mode==='stellar'?'Try BingeAPI':'Try Stellar'
   }
+  const animeEmbed=isAnime&&(mode==='anime'||mode==='xxiku')
   if(isAnime){
-   $('#anime-track').hidden=mode!=='anime'
-   if($('.autolabel'))$('.autolabel').hidden=mode==='anime'
+   $('#anime-track').hidden=!animeEmbed
+   if($('.autolabel'))$('.autolabel').hidden=animeEmbed
   }
   state.textContent=''
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
-  if(isAnime&&mode==='anime'){
-   openAnime(c,ep,select)
-   if(active==='anime')remember(c,i,'Opened')
+  if(animeEmbed){
+   openAnime(c,ep,select,mode)
+   if(active===mode)remember(c,i,'Opened')
    return
   }
   if(mode==='direct'){

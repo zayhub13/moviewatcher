@@ -104,15 +104,17 @@ Open Anime or search a title. Use Load more anime, More airing anime
 or More anime results to continue through the catalog. Seasons can have
 separate listings. The anime catalog uses AniList with Jikan as a backup.
 
-Anime opens in Aniweeb by default. Choose BingeAPI or Direct below the
-video if needed. A manual choice stays active while changing episodes
-of that title. Reloading the site restores the default.
+Anime opens in Aniweeb by default. Choose XXIKU below the video to
+retry the same episode. BingeAPI and Direct are also available.
+A manual choice stays active while changing episodes of that title. Reloading the site restores the default.
 
 Aniweeb opens the selected release by AniList or MyAnimeList ID.
 Press Play inside the player. Select Sub or Dub beneath it. Audio
 availability varies by episode. Try another server appears when
-Aniweeb lists multiple servers for that track. Use Next episode to continue.
-Jayi cannot read watch time or autoplay from Aniweeb.
+Aniweeb lists multiple servers for that track.
+XXIKU can switch servers automatically. Select Sub or Dub below the player.
+Use Next episode to continue with Aniweeb or XXIKU. Jayi does not track
+playback time or automatically advance episodes with these two players.
 The external player receives the title ID, episode and language choice.
 It may use other providers. Jayi cannot verify their video content.
 
