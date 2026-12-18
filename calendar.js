@@ -55,29 +55,29 @@ const releases=(()=>{
  async function premieres(group,year){
   const type=group==='movies'?'movie':'series'
   const {metas}=await api(cine+'/catalog/'+type+'/year/genre='+year+'.json')
-  return metas.filter(m=>m?.name&&/^tt\d+$/.test(m.id)&&!m.adult&&!m.isAdult&&!m.genres?.includes('Adult')&&m.released)
+  return metas.filter(m=>m&&m.name&&/^tt\d+$/.test(m.id)&&!m.adult&&!m.isAdult&&!(m.genres&&m.genres.includes('Adult'))&&m.released)
    .map(m=>({title:m.name,group,date:String(m.released).slice(0,10),note:'Premiere · Cinemeta',
     url:'https://www.imdb.com/title/'+m.id+'/',poster:httpsImage(m.poster)}))
  }
  async function animeDates(year){
   const query='query ($start:Int,$end:Int){Page(perPage:50){media(type:ANIME,isAdult:false,startDate_greater:$start,startDate_lesser:$end,sort:POPULARITY_DESC){id title{english romaji}startDate{year month day}coverImage{medium}}}}'
   const result=await aniRequest(query,{start:year*10000,end:(year+1)*10000})
-  return result.filter(m=>m.startDate?.day&&m.startDate.month&&numberId(m.id)).map(m=>({
+  return result.filter(m=>m.startDate&&m.startDate.day&&m.startDate.month&&numberId(m.id)).map(m=>({
    group:'anime',date:[m.startDate.year,pad(m.startDate.month),pad(m.startDate.day)].join('-'),
-   title:m.title.english||m.title.romaji,note:'Premiere · AniList',url:'https://anilist.co/anime/'+m.id,poster:httpsImage(m.coverImage?.medium)
+   title:m.title.english||m.title.romaji,note:'Premiere · AniList',url:'https://anilist.co/anime/'+m.id,poster:httpsImage(m.coverImage&&m.coverImage.medium)
   }))
  }
  async function webEpisodes(date){
   const data=await api('https://api.tvmaze.com/schedule/web?date='+date)
   const shows=new Map()
   for(const ep of data){
-   const s=ep._embedded?.show||ep.show
-   if(!s?.name||!numberId(s.id)||!['Scripted','Animation','Documentary'].includes(s.type)||s.genres?.includes('Adult'))continue
+   const s=(ep._embedded&&ep._embedded.show)||ep.show
+   if(!s||!s.name||!numberId(s.id)||!['Scripted','Animation','Documentary'].includes(s.type)||(s.genres&&s.genres.includes('Adult')))continue
    const group=s.type==='Animation'&&s.language==='Japanese'?'anime':'series'
    const tag=ep.season&&ep.number?'S'+ep.season+' · E'+ep.number:'New episode'
    const existing=shows.get(s.id)
    if(existing){existing.note='Multiple episodes · TVmaze';continue}
-   shows.set(s.id,{group,date,title:s.name,note:tag+' · TVmaze',poster:httpsImage(s.image?.medium),url:'https://www.tvmaze.com/shows/'+s.id})
+   shows.set(s.id,{group,date,title:s.name,note:tag+' · TVmaze',poster:httpsImage(s.image&&s.image.medium),url:'https://www.tvmaze.com/shows/'+s.id})
   }
   return [...shows.values()]
  }
@@ -89,15 +89,15 @@ const releases=(()=>{
   const {data}=await api('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables:{from:from-1,to}})})
   return data.Page.airingSchedules.filter(e=>e.media&&!e.media.isAdult&&numberId(e.media.id)).map(e=>({
    date,group:'anime',title:e.media.title.english||e.media.title.romaji,note:'Episode '+e.episode+' · AniList',
-   poster:httpsImage(e.media.coverImage?.medium),url:'https://anilist.co/anime/'+e.media.id
+   poster:httpsImage(e.media.coverImage&&e.media.coverImage.medium),url:'https://anilist.co/anime/'+e.media.id
   }))
  }
  // Refresh each feed independently. A failed request keeps its last good result.
  function request(id,loader,force){
   let job=jobs.get(id)
-  if(job?.pending||(!force&&job&&Date.now()-job.at<900000))return
+  if((job&&job.pending)||(!force&&job&&Date.now()-job.at<900000))return
   const saved=read('dates-'+id,null)
-  job={items:job?.items||saved?.items||[],at:Date.now(),pending:true}
+  job={items:(job&&job.items)||(saved&&saved.items)||[],at:Date.now(),pending:true}
   jobs.set(id,job)
   loader().then(items=>{
    job.items=items.filter(e=>typeof e.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&key(dateOf(e.date))===e.date)
@@ -110,7 +110,7 @@ const releases=(()=>{
  function collect(){
   const events=new Map()
   const add=e=>{
-   if(!e?.title||!kinds.includes(e.group)||!e.date?.startsWith(month))return
+   if(!e||!e.title||!kinds.includes(e.group)||!(e.date&&e.date.startsWith(month)))return
    const id=e.group+e.date+normalize(e.title)
    if(!events.has(id))events.set(id,e)
    else if(e.poster)events.get(id).poster=e.poster
@@ -190,7 +190,7 @@ const releases=(()=>{
    '<div class="cal-status" role="status">'+(pending?'Updating schedule…':failed?'Some live schedules are unavailable.':'Showing selected releases.')+' <button id="update-dates" '+(pending?'disabled':'')+'>Refresh</button></div></div>'+
    '<div class="agenda"><div class="cal-top"><h2>'+title+'</h2>'+(selected?'<a class="link" href="'+link(month)+'">Show month</a>':'')+'</div>'+(agenda||'<p class="state">'+empty+'</p>')+'</div></div>'
   $('#update-dates').onclick=()=>render(true)
-  if(active)Array.from(root.querySelectorAll('a')).find(a=>a.getAttribute('href')===active)?.focus({preventScroll:true})
+  if(active){const el=Array.from(root.querySelectorAll('a')).find(a=>a.getAttribute('href')===active);if(el)el.focus({preventScroll:true})}
  }
  return {render,draw}
 })()

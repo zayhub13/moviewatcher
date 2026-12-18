@@ -23,7 +23,7 @@ const pages={home:'Home',movies:'Movies',series:'Series',anime:'Anime',calendar:
 $('nav').innerHTML=Object.entries(pages).filter(([k])=>k!=='search').map(([k,v])=>`<a href="#${k}">${icon(k)}${v}</a>`).join('')
 $('#search').innerHTML=icon('search')+'<span>Search all</span>'
 const storagePrefix='jayi-'
-const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(storagePrefix+k))??d}catch{return d}}
+const read=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(storagePrefix+k));return v==null?d:v}catch{return d}}
 const write=(k,v)=>{try{localStorage.setItem(storagePrefix+k,JSON.stringify(v));return true}catch{return false}}
 const saved=new Set(read('list',[])), progress=read('progress',{})
 const historyLimit=100
@@ -396,10 +396,16 @@ for(const [id,title,year,second] of [
  ['tt0054215','Psycho',1960,'Mystery'],
  ['tt0024184','The Invisible Man',1933,'Sci-Fi']
 ])addTitles({...movie(id,0,title,second?'Horror, '+second:'Horror',''),year})
+if(!Object.fromEntries)Object.fromEntries=entries=>{const o={};for(const [k,v] of entries)o[k]=v;return o}
+if(!Promise.allSettled)Promise.allSettled=list=>Promise.all(list.map(p=>Promise.resolve(p).then(value=>({status:'fulfilled',value}),reason=>({status:'rejected',reason}))))
 const api=async(url,opts={})=>{
- const r=await fetch(url,{signal:AbortSignal.timeout(9000),...opts})
- if(!r.ok)throw Error('Catalog unavailable')
- return r.json()
+ const ctl=typeof AbortController==='function'?new AbortController():null
+ const timer=ctl?setTimeout(()=>ctl.abort(),9000):0
+ try{
+  const r=await fetch(url,ctl?{signal:ctl.signal,...opts}:opts)
+  if(!r.ok)throw Error('Catalog unavailable')
+  return r.json()
+ }finally{clearTimeout(timer)}
 }
 const httpsImage=u=>typeof u==='string'&&/^https:\/\/(?:[\w.-]+\.)?(?:metahub\.space|tmdb\.org|anilist\.co|myanimelist\.net|strem\.io|media-amazon\.com|media-imdb\.com|tvmaze\.com|imdb\.com|anilistcdn\.com)\//.test(u)?u:null
 // Poster images and landscape backdrops have separate sources.
@@ -427,17 +433,17 @@ async function animeCovers(){
   const c=find('mal-'+m.idMal)
   if(!c)continue
   c.anilist=numberId(m.id)
-  applyPoster(c,m.coverImage?.extraLarge||m.coverImage?.large)
+  applyPoster(c,((_t1)=>_t1==null?void 0:_t1.extraLarge)(m.coverImage)||((_t2)=>_t2==null?void 0:_t2.large)(m.coverImage))
  }
  stampPosters()
 }
 async function robotMetadata(){
  const record=await api('https://api.tvmaze.com/shows/1871?embed=episodes')
- if(record.externals?.imdb!=='tt4158110')return
+ if(((_t3)=>_t3==null?void 0:_t3.imdb)(record.externals)!=='tt4158110')return
  const item=find('tt4158110')
- applyPoster(item,record.image?.original||record.image?.medium)
+ applyPoster(item,((_t4)=>_t4==null?void 0:_t4.original)(record.image)||((_t5)=>_t5==null?void 0:_t5.medium)(record.image))
  stampPosters()
- for(const ep of record._embedded?.episodes||[]){
+ for(const ep of ((_t6)=>_t6==null?void 0:_t6.episodes)(record._embedded)||[]){
   const target=item.eps.find(e=>e.n===ep.number&&e.season===ep.season)
   if(target&&ep.name)target.title='S'+ep.season+' · E'+ep.number+' · '+ep.name
  }
@@ -466,13 +472,13 @@ async function alternatePoster(c,bad){
 }
 document.addEventListener('error',async e=>{
  const img=e.target
- if(img.matches?.('.release-art img')){img.remove();return}
- if(img.matches?.('.hero img')){
+ if(((_t7)=>_t7.matches==null?void 0:_t7.matches('.release-art img'))(img)){img.remove();return}
+ if(((_t8)=>_t8.matches==null?void 0:_t8.matches('.hero img'))(img)){
   if(!img.dataset.failed){img.dataset.failed='1';img.src=backdrop(img.dataset.id)}
   else img.remove()
   return
  }
- if(!img.dataset?.poster||!img.isConnected)return
+ if(!((_t9)=>_t9==null?void 0:_t9.poster)(img.dataset)||!img.isConnected)return
  const c=find(img.dataset.poster)
  img.hidden=true
  if(!c)return
@@ -489,17 +495,17 @@ const animePages=new Map()
 const animePageKey=(kind,term)=>kind+'|'+term.trim().toLowerCase()
 function animeRecord(m){
  const mal=numberId(m.idMal),anilist=numberId(m.id)
- const name=m.title?.english||m.title?.romaji||m.title?.native
+ const name=((_t10)=>_t10==null?void 0:_t10.english)(m.title)||((_t11)=>_t11==null?void 0:_t11.romaji)(m.title)||((_t12)=>_t12==null?void 0:_t12.native)(m.title)
  const genres=m.genres||[]
  if(!name||(!mal&&!anilist)||m.isAdult||genres.includes('Hentai')||m.status==='NOT_YET_RELEASED')return
- const next=numberId(m.nextAiringEpisode?.episode)
+ const next=numberId(((_t13)=>_t13==null?void 0:_t13.episode)(m.nextAiringEpisode))
  if(next===1)return
  const count=next?next-1:numberId(m.episodes)
  const item=anime(mal,name,Math.min(count||1,10000),null,genres.join(', ')||'Anime')
  if(!mal)item.id='ani-'+anilist
- return {...item,anilist,format:m.format,year:m.seasonYear||m.startDate?.year||'',unknownCount:!count&&m.format!=='MOVIE',
-  time:animeFormats[m.format]||'Anime',airing:m.status==='RELEASING',airTime:m.nextAiringEpisode?.airingAt,
-  poster:httpsImage(m.coverImage?.extraLarge||m.coverImage?.large),image:httpsImage(m.bannerImage)}
+ return {...item,anilist,format:m.format,year:m.seasonYear||((_t14)=>_t14==null?void 0:_t14.year)(m.startDate)||'',unknownCount:!count&&m.format!=='MOVIE',
+  time:animeFormats[m.format]||'Anime',airing:m.status==='RELEASING',airTime:((_t15)=>_t15==null?void 0:_t15.airingAt)(m.nextAiringEpisode),
+  poster:httpsImage(((_t16)=>_t16==null?void 0:_t16.extraLarge)(m.coverImage)||((_t17)=>_t17==null?void 0:_t17.large)(m.coverImage)),image:httpsImage(m.bannerImage)}
 }
 async function animeCatalogPage(kind,term,pageNo,provider){
  const current=kind==='recent'
@@ -509,7 +515,7 @@ async function animeCatalogPage(kind,term,pageNo,provider){
    const query='query ($page:Int'+(term?',$term:String':'')+'){ Page(page:$page,perPage:40){ pageInfo { hasNextPage } media(type:ANIME,isAdult:false,status_not:NOT_YET_RELEASED,'+order+') { id idMal isAdult format title { english romaji native } coverImage { extraLarge large } bannerImage seasonYear startDate { year } genres episodes status nextAiringEpisode { episode airingAt } } } }'
    const res=await api('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables:{page:pageNo,term:term||undefined}})})
    const data=res.data.Page
-   return {items:data.media.map(animeRecord).filter(Boolean),more:!!data.pageInfo?.hasNextPage,provider:'anilist'}
+   return {items:data.media.map(animeRecord).filter(Boolean),more:!!((_t18)=>_t18==null?void 0:_t18.hasNextPage)(data.pageInfo),provider:'anilist'}
   }catch(e){if(provider==='anilist')throw e}
  }
  const params=new URLSearchParams({sfw:'true',page:String(pageNo),limit:'25'})
@@ -518,13 +524,13 @@ async function animeCatalogPage(kind,term,pageNo,provider){
  else params.set('filter','bypopularity')
  const data=await api('https://api.jikan.moe/v4/'+(term?'anime':'top/anime')+'?'+params)
  const items=data.data.map(jikanRecord).filter(Boolean)
- return {items,more:!!data.pagination?.has_next_page,provider:'jikan'}
+ return {items,more:!!((_t19)=>_t19==null?void 0:_t19.has_next_page)(data.pagination),provider:'jikan'}
 }
 function jikanRecord(m){
  return animeRecord({
   idMal:m.mal_id,title:{english:m.title_english,romaji:m.title},isAdult:/^Rx/i.test(m.rating||''),
-  format:m.type?.toUpperCase().replaceAll(' ','_'),seasonYear:m.year||m.aired?.prop?.from?.year,
-  genres:(m.genres||[]).map(g=>g.name),episodes:m.episodes,coverImage:{large:m.images?.jpg?.large_image_url},
+  format:m.type?m.type.toUpperCase().replace(/ /g,'_'):undefined,seasonYear:m.year||((_t20)=>_t20==null?void 0:((_t21)=>_t21==null?void 0:((_t22)=>_t22==null?void 0:_t22.year)(_t21.from))(_t20.prop))(m.aired),
+  genres:(m.genres||[]).map(g=>g.name),episodes:m.episodes,coverImage:{large:((_t23)=>_t23==null?void 0:((_t24)=>_t24==null?void 0:_t24.large_image_url)(_t23.jpg))(m.images)},
   status:m.airing?'RELEASING':m.status==='Not yet aired'?'NOT_YET_RELEASED':'FINISHED'
  })
 }
@@ -537,7 +543,7 @@ async function animeList(kind,search=''){
 }
 function animeMore(container,kind,term=''){
  const state=animePages.get(animePageKey(kind,term))
- if(!state?.more)return
+ if(!(state==null?void 0:state.more))return
  const button=document.createElement('button')
  button.className='chip anime-more'
  button.textContent=term?'More anime results':'Load more anime'
@@ -595,7 +601,7 @@ const normalize=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
 const movieFeeds=new Map()
 let movieObserver
 function stopMovieScroll(){
- movieObserver?.disconnect()
+ ((_t25)=>_t25==null?void 0:_t25.disconnect())(movieObserver)
  movieObserver=null
 }
 function movieFeed(genre){
@@ -614,9 +620,9 @@ async function moreHorror(feed){
  if(feed.token)params.set('pageToken',feed.token)
  const {titles,nextPageToken}=await api('https://api.imdbapi.dev/titles?'+params)
  if(!Array.isArray(titles))throw Error('Invalid backup catalog')
- const rows=titles.filter(t=>t&&(!t.type||t.type==='MOVIE')&&t.genres?.includes('Horror')).map(t=>({
+ const rows=titles.filter(t=>t&&(!t.type||t.type==='MOVIE')&&((_t26)=>_t26==null?void 0:_t26.includes('Horror'))(t.genres)).map(t=>({
   id:t.id,name:t.primaryTitle||t.originalTitle,genres:t.genres,year:t.startYear,
-  isAdult:t.isAdult,poster:t.primaryImage?.url,description:t.plot
+  isAdult:t.isAdult,poster:((_t27)=>_t27==null?void 0:_t27.url)(t.primaryImage),description:t.plot
  }))
  const repeated=feed.tokens.has(nextPageToken)
  if(nextPageToken)feed.tokens.add(nextPageToken)
@@ -640,7 +646,7 @@ async function moviePage(feed){
   return moreHorror(feed)
  }
  // Offsets count every row, including duplicates and unreleased titles.
- const pageKey=metas.map(m=>m?.id).join(',')
+ const pageKey=metas.map(m=>(m==null?void 0:m.id)).join(',')
  if(!metas.length||feed.pages.has(pageKey)){
   if(feed.genre==='Horror')return moreHorror(feed)
   feed.done=true
@@ -657,7 +663,7 @@ function nextMovies(feed){
  feed.busy=moviePage(feed).then(metas=>{
   const list=metas.map(m=>fromMeta(m,'movies',true,feed.genre)).filter(Boolean)
   merge(list)
-  for(const c of list)if(find(c.id)?.group==='movies')feed.ids.add(c.id)
+  for(const c of list)if(((_t28)=>_t28==null?void 0:_t28.group)(find(c.id))==='movies')feed.ids.add(c.id)
  }).catch(err=>{feed.failed=true;throw err}).finally(()=>{feed.busy=null})
  return feed.busy
 }
@@ -703,11 +709,11 @@ function movieGrid(section,items,genre,pop=false){
   else if(end)status.textContent=count+' · End of catalog'
   else status.textContent=count+' shown'
   if(summary)summary.textContent=count+' shown'+(more?' · '+order.size+' available':'')+(feed.failed?' · Live catalog unavailable':'')
-  if(!end&&(more||(!loading&&!feed.failed)))movieObserver?.observe(button)
+  if(!end&&(more||(!loading&&!feed.failed)))((_t29)=>_t29==null?void 0:_t29.observe(button))(movieObserver)
  }
  async function fetchPage(){
   if(loading||feed.done||!button.isConnected)return
-  movieObserver?.unobserve(button)
+  ((_t30)=>_t30==null?void 0:_t30.unobserve(button))(movieObserver)
   loading=true
   const request=nextMovies(feed)
   draw()
@@ -717,7 +723,7 @@ function movieGrid(section,items,genre,pop=false){
  }
  function load(){
   if(!button.isConnected)return
-  movieObserver?.unobserve(button)
+  ((_t31)=>_t31==null?void 0:_t31.unobserve(button))(movieObserver)
   if(shown.size<order.size){
    view.limit+=batch
    draw()
@@ -760,7 +766,7 @@ function connectSearch(q,scope){
   }
   const matches=()=>{
    // Anime providers can match alternate names that aren't on our cards.
-   const known=term&&groups.includes('anime')?animePages.get(animePageKey('popular',term))?.ids:[]
+   const known=term&&groups.includes('anime')?((_t32)=>_t32==null?void 0:_t32.ids)(animePages.get(animePageKey('popular',term))):[]
    const ids=new Set(known||[])
    return catalog.filter(c=>included(c)&&(ids.has(c.id)||normalize(c.title+' '+c.genre).includes(needle)))
   }
@@ -788,7 +794,7 @@ function updateChartArtwork(c){
  if(c.poster&&seedIDs.has(c.id)&&!find(c.id).poster)find(c.id).poster=c.poster
 }
 function fromMeta(m,group,older=false,genre='All'){
- if(!/^tt\d+$/.test(m?.id)||!m.name||m.adult||m.isAdult)return
+ if(!/^tt\d+$/.test((m==null?void 0:m.id))||!m.name||m.adult||m.isAdult)return
  if(group==='movies'&&m.type&&m.type!=='movie')return
  const tags=(Array.isArray(m.genres)?m.genres:[]).filter(g=>typeof g==='string'&&g.trim()).map(g=>g.trim())
  if(tags.some(g=>/^(adult|hentai)$/i.test(g)))return
@@ -822,7 +828,7 @@ async function fetchShelf(name){
 }
 function merge(items){
  for(const c of items){
-  if(!c?.online||!shelves.includes(c.group)||!c.title||!/^tt\d+$|^mal-\d+$|^ani-\d+$/.test(c.id))continue
+  if(!(c==null?void 0:c.online)||!shelves.includes(c.group)||!c.title||!/^tt\d+$|^mal-\d+$|^ani-\d+$/.test(c.id))continue
   updateChartArtwork(c)
   const old=find(c.id)
   if(old&&old.group===c.group&&old.group!=='movies'&&c.genre){
@@ -841,7 +847,7 @@ function merge(items){
    if(c.image)old.image=c.image
    if(c.poster)old.poster=c.poster
    old.airing=c.airing;old.airTime=c.airTime
-   if(c.eps?.length&&(!c.unknownCount||old.unknownCount)&&(!old.episodeDetails||c.eps.length>old.eps.length)){
+   if(((_t33)=>_t33==null?void 0:_t33.length)(c.eps)&&(!c.unknownCount||old.unknownCount)&&(!old.episodeDetails||c.eps.length>old.eps.length)){
     old.eps=c.eps;old.unknownCount=c.unknownCount
    }
   }
@@ -851,7 +857,7 @@ function merge(items){
 }
 function savedOnline(){
  const picks=catalog.filter(c=>c.online&&(saved.has(c.id)||latest(c))).slice(-100)
- const extra=(visits||[]).map(v=>find(v.id)).filter(c=>c?.online&&!seedIDs.has(c.id))
+ const extra=(visits||[]).map(v=>find(v.id)).filter(c=>(c==null?void 0:c.online)&&!seedIDs.has(c.id))
  write('picks-v3',[...new Set([...picks,...extra])])
 }
 function shelf(name){
@@ -879,7 +885,7 @@ merge(read('picks-v3',[]))
 for(const name of shelves)merge(read('popular-v4-'+name,[]))
 for(const name of shelves)merge(read('catalog3-'+name,[]).filter(c=>c.year>=yearNow-1))
 async function resolveTitle(c){
- if(!c.online||c.mal||c.group==='movies'||c.eps?.length)return
+ if(!c.online||c.mal||c.group==='movies'||((_t34)=>_t34==null?void 0:_t34.length)(c.eps))return
  const type=c.group==='series'?'series':'movie'
  const {meta}=await api(cine+'/meta/'+type+'/'+c.id+'.json')
  c.tmdb=numberId(meta.moviedb_id||meta.tmdb_id)||c.tmdb
@@ -889,7 +895,7 @@ async function resolveTitle(c){
    title:'S'+v.season+' · E'+v.episode+(v.title?' · '+v.title:'')
   })).sort((a,b)=>a.num-b.num)
  }
- if(type==='series'&&!c.eps?.length)throw Error()
+ if(type==='series'&&!((_t35)=>_t35==null?void 0:_t35.length)(c.eps))throw Error()
 }
 let refreshTimer
 function refreshView(){
@@ -902,9 +908,9 @@ function refreshNow(){
  if($('#query')){
   if(!$('#query').value.trim()){
    const menu=$('.picker[open]')
-   const key=menu?.classList.contains('genre-picker')?'genre':'collection'
-   const focus=menu?.querySelector(':focus')?.getAttribute('href')
-   const offset=menu?.querySelector('.options').scrollTop
+   const key=((_t36)=>_t36==null?void 0:_t36.classList.contains('genre-picker'))(menu)?'genre':'collection'
+   const focus=((_t37)=>_t37==null?void 0:((_t38)=>_t38==null?void 0:_t38.getAttribute('href'))(_t37.querySelector(':focus')))(menu)
+   const offset=((_t39)=>_t39==null?void 0:_t39.querySelector('.options').scrollTop)(menu)
    $('#query').oninput()
    const updated=menu&&$('.'+key+'-picker')
    if(updated){
@@ -922,7 +928,7 @@ function refreshNow(){
  document.querySelectorAll('.strip').forEach((x,i)=>x.scrollLeft=left[i]||0)
  window.scrollTo(0,y)
 }
-const progressKey=(c,i)=>c.id+'-'+(c.eps?.[i]?.num??i)
+const progressKey=(c,i)=>{const ep=c.eps&&c.eps[i];return c.id+'-'+(ep&&ep.num!=null?ep.num:i)}
 const pos=(c,i)=>progress[progressKey(c,i)]
 const latest=c=>(c.eps||[c]).map((_,i)=>pos(c,i)?{...pos(c,i),i}:null).filter(Boolean).sort((a,b)=>b.at-a.at)[0]
 // Import existing progress once. Clearing history keeps Continue watching intact.
@@ -931,7 +937,7 @@ if(!Array.isArray(visits)){
  for(const c of catalog){
   for(const [i] of (c.eps||[c]).entries()){
    const p=pos(c,i)
-   if(p?.at)visits.push({id:c.id,key:progressKey(c,i),at:p.at,status:'Played'})
+   if((p==null?void 0:p.at))visits.push({id:c.id,key:progressKey(c,i),at:p.at,status:'Played'})
   }
  }
  visits.sort((a,b)=>b.at-a.at).splice(historyLimit)
@@ -971,7 +977,7 @@ function historyCard(v){
  if(!c)return ''
  const i=c.eps?c.eps.findIndex((_,i)=>progressKey(c,i)===v.key):0
  if(i<0)return ''
- const ep=c.eps?.[i],p=pos(c,i)
+ const ep=((_t40)=>_t40==null?void 0:_t40[i])(c.eps),p=pos(c,i)
  const episode=ep?(c.group==='anime'?'E'+ep.n:'S'+ep.season+' E'+ep.n)+' · ':''
  const label=episode+(p?'Resume '+stamp(p.t):v.status)
  return titleCard(c,p,i,label,new Date(v.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))
@@ -983,7 +989,7 @@ function titleCard(c,p,index,label,date){
  <span class="thumb" style="--tone:${(c.mal||c.tmdb||c.title.length*29)%360}"><span class="fallback">${esc(c.title)}</span>${posterImg(c)}
  <span class="hoverplay" ${visit?'':'data-quick="'+esc(c.id)+'"'}>${icon('play')}</span>
  ${p?`<span class="track"><span style="width:${100*p.t/p.d}%"></span></span>`:''}</span>
- <strong>${esc(c.title)}</strong><small>${visit?esc(label):p?'Resume '+(c.eps?'E'+((c.eps[p.i]?.n||p.i+1))+' · ':'')+stamp(p.t):esc([c.year,c.genre].filter(Boolean).join('  ·  '))}</small>${visit?'<small>'+esc(date)+'</small>':''}</button>`
+ <strong>${esc(c.title)}</strong><small>${visit?esc(label):p?'Resume '+(c.eps?'E'+((((_t41)=>_t41==null?void 0:_t41.n)(c.eps[p.i])||p.i+1))+' · ':'')+stamp(p.t):esc([c.year,c.genre].filter(Boolean).join('  ·  '))}</small>${visit?'<small>'+esc(date)+'</small>':''}</button>`
 }
 function row(title,items,key,category=''){
  if(!items.length)return ''
@@ -1019,18 +1025,18 @@ const collections={
  series:[
   ['crime','Crime & suspense',c=>tagged(c,'Crime','Mystery','Thriller')],
   ['otherworlds','Sci-fi & fantasy',c=>tagged(c,'Sci-Fi','Fantasy')],
-  ['marathon','Four seasons or more',c=>c.eps?.some(ep=>ep.season>=4)],
+  ['marathon','Four seasons or more',c=>((_t42)=>_t42==null?void 0:_t42.some(ep=>ep.season>=4))(c.eps)],
   ['modern','Since 2020',c=>c.year>=2020],
   ['drama','Drama',c=>tagged(c,'Drama')],
   ['quest','Action & adventure',c=>tagged(c,'Action','Adventure')],
   ['earlier','Before 2020',c=>c.year>0&&c.year<2020]
  ],
  anime:[
-  ['short','12 episodes or fewer',c=>!c.unknownCount&&!c.airing&&c.eps?.length<=12],
+  ['short','12 episodes or fewer',c=>!c.unknownCount&&!c.airing&&((_t43)=>_t43==null?void 0:_t43.length)(c.eps)<=12],
   ['fantasy','Fantasy adventures',c=>tagged(c,'Adventure','Fantasy')],
   ['battle','Action anime',c=>tagged(c,'Action')],
   ['dark','Dark & mysterious',c=>tagged(c,'Mystery','Horror','Thriller','Psychological')],
-  ['sagas','25+ episodes',c=>c.eps?.length>=25],
+  ['sagas','25+ episodes',c=>((_t44)=>_t44==null?void 0:_t44.length)(c.eps)>=25],
   ['laughs','Comedy',c=>tagged(c,'Comedy')],
   ['airing','Airing now',c=>c.airing],
   ['films','Anime films',c=>c.format==='MOVIE']
@@ -1042,7 +1048,7 @@ function tagged(c,...genres){
 icons.genre='<path d="M3 6h18M6 12h12M9 18h6"/>'
 icons.collection='<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
 function selection(group){
- const slug=location.hash.split('/collection/')[1]?.split('/')[0]
+ const slug=((_t45)=>_t45==null?void 0:_t45.split('/')[0])(location.hash.split('/collection/')[1])
  return collections[group].find(([id])=>slug===id)
 }
 function browseMenu(kind,label,active,options){
@@ -1057,15 +1063,15 @@ function browseBar(pop,selected,library,genres){
  const genrePath=filter==='All'?'':'/genre/'+encodeURIComponent(filter)
  const choices=option('All collections',base+genrePath,!selected)+collections[page].map(([id,title,test])=>{
   const matches=library.filter(test)
-  if(!matches.length&&selected?.[0]!==id)return ''
+  if(!matches.length&&((_t46)=>_t46==null?void 0:_t46[0])(selected)!==id)return ''
   const keepGenre=genrePath&&matches.some(item=>tagged(item,filter))
-  return option(title,base+'/collection/'+id+(keepGenre?genrePath:''),selected?.[0]===id)
+  return option(title,base+'/collection/'+id+(keepGenre?genrePath:''),((_t47)=>_t47==null?void 0:_t47[0])(selected)===id)
  }).join('')
  const tags=genres.map(g=>option(g==='All'?'All genres':g,view+(g==='All'?'':'/genre/'+encodeURIComponent(g)),filter===g)).join('')
  return '<div class="browse-bar"><div class="browse-switch">'+
   option('All titles',base,!pop&&!selected)+option('Popular',base+'/popular',pop)+'</div>'+
   '<div class="pickers">'+browseMenu('genre','Genres',filter==='All'?'':filter,tags)+
-  browseMenu('collection','Collections',selected?.[1],choices)+'</div>'+
+  browseMenu('collection','Collections',((_t48)=>_t48==null?void 0:_t48[1])(selected),choices)+'</div>'+
   '<a class="upcoming" href="#calendar/'+page+'">'+icon('calendar')+'Coming soon</a></div>'
 }
 function closePickers(except){
@@ -1088,7 +1094,7 @@ function animateBrowse(){
  if(!main.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const frame=$('.hero .copy')||$('.catalog-heading')||$('.cal-top')||$('.page h1')
  const ease='cubic-bezier(.21,.75,.25,1)'
- frame?.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:320,easing:ease})
+ ((_t49)=>_t49==null?void 0:_t49.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:320,easing:ease}))(frame)
  const grid=$('.grid')||$('.strip')||$('.agenda')
  if(!grid)return
  for(const [i,card] of Array.from(grid.children).slice(0,8).entries()){
@@ -1161,14 +1167,14 @@ function renderBrowse(section){
  const selected=selection(page)
  let items=selected?library.filter(selected[2]):pop?popularShelf(page):library
  if(page==='anime'&&pop){
-  const ids=animePages.get('popular|')?.ids||[]
+  const ids=((_t50)=>_t50==null?void 0:_t50.ids)(animePages.get('popular|'))||[]
   items=[...new Set([...items,...ids.map(find).filter(Boolean)])]
  }
  const genres=['All',...new Set([...(page==='movies'&&!selected?movieGenres:[]),...items.flatMap(c=>c.genre.split(', '))])]
  if(!genres.includes(filter))filter='All'
  const body=browseBar(pop,selected,library,genres)+state(page)
  if(filter!=='All')items=items.filter(c=>c.genre.split(', ').includes(filter))
- const horror=selected?.[0]==='frights'&&filter==='All'
+ const horror=((_t51)=>_t51==null?void 0:_t51[0])(selected)==='frights'&&filter==='All'
  if(horror||(page==='movies'&&!selected&&(filter==='All'||movieGenres.includes(filter)))){
   section.innerHTML=body
   movieGrid(section,items,horror?'Horror':filter,pop)
@@ -1191,7 +1197,7 @@ function go(){
  leaveWatch()
  const [route]=location.hash.slice(1).split('/')
  if(route==='watch'){showWatch();return}
- page=Object.hasOwn(pages,route)?route:'home'
+ page=Object.prototype.hasOwnProperty.call(pages,route)?route:'home'
  const requested=location.hash.split('/genre/')[1]
  filter='All'
  if(shelves.includes(page)&&requested){
@@ -1199,12 +1205,12 @@ function go(){
  }
  if(shelves.includes(page)&&(requested||selection(page)))searchTerms.delete(page)
  render()
- const restore=returnState&&returnState.jayiBack===(location.hash||'#home')?returnState:history.state?.libraryView
+ const restore=returnState&&returnState.jayiBack===(location.hash||'#home')?returnState:((_t52)=>_t52==null?void 0:_t52.libraryView)(history.state)
  returnState=null
- if(restore?.query&&$('#query')&&$('#query').value!==restore.query){$('#query').value=restore.query;$('#query').oninput()}
- if(restore?.offsets)document.querySelectorAll('.strip').forEach((s,i)=>s.scrollLeft=restore.offsets[i]||0)
- window.scrollTo(0,restore?.y||0)
- if(!restore?.y)animateBrowse()
+ if((restore==null?void 0:restore.query)&&$('#query')&&$('#query').value!==restore.query){$('#query').value=restore.query;$('#query').oninput()}
+ if((restore==null?void 0:restore.offsets))document.querySelectorAll('.strip').forEach((s,i)=>s.scrollLeft=restore.offsets[i]||0)
+ window.scrollTo(0,(restore==null?void 0:restore.y)||0)
+ if(!(restore==null?void 0:restore.y))animateBrowse()
 }
 function notify(message){
  const t=$('#toast')
@@ -1256,12 +1262,12 @@ function longAnimeList(c,index,watching){
   }
  }
  picker.onchange()
- box.querySelector('.playing')?.scrollIntoView?.({block:'nearest'})
+ ((_t53)=>_t53==null?void 0:((_t54)=>_t54==null?void 0:_t54({block:'nearest'}))(_t53.scrollIntoView))(box.querySelector('.playing'))
 }
 function detail(c){
  const current=latest(c)
- const start=current?.i||0
- const season=c.eps?.[start]?.season||1
+ const start=(current==null?void 0:current.i)||0
+ const season=((_t55)=>_t55==null?void 0:((_t56)=>_t56==null?void 0:_t56.season)(_t55[start]))(c.eps)||1
  modal(`<div class="box"><div class="split"><h2>${esc(c.title)}</h2>${closeBtn}</div>
  <div class="synopsis">${'<div class="cover">'+posterImg(c)+'</div>'}
  <div><p>${esc([c.year,c.genre].filter(Boolean).join(' · '))}</p>
@@ -1296,7 +1302,7 @@ let flush=null, control=null
 function art(c){return esc(c.image||'')}
 
 async function prepare(c,run){
- if(!c.online||c.mal||c.group==='movies'||c.eps?.length){run();return}
+ if(!c.online||c.mal||c.group==='movies'||((_t57)=>_t57==null?void 0:_t57.length)(c.eps)){run();return}
  modal('<div class="box"><div class="split"><h2>'+esc(c.title)+'</h2>'+closeBtn+'</div><p id="lookup">Loading title…</p></div>')
  const el=$('#lookup')
  try{
@@ -1308,6 +1314,11 @@ async function prepare(c,run){
 }
 
 const exitDialog=$('#exit-player')
+for(const d of [panel,exitDialog])if(d&&typeof d.showModal!=='function'){
+ Object.defineProperty(d,'open',{get(){return d.hasAttribute('open')}})
+ d.showModal=()=>d.setAttribute('open','')
+ d.close=()=>{d.removeAttribute('open');d.dispatchEvent(new Event('close'))}
+}
 let watchVersion=0,watchRoute=null
 function warnBeforeUnload(event){
  event.preventDefault()
@@ -1324,10 +1335,10 @@ function keepWatching(){
  if(!watchRoute||location.hash===watchRoute.hash)return
  // Browser Back/Forward changes the URL before hashchange. Undo that
  // traversal without recreating the video, iframe or its playback state.
- const index=window.navigation?.currentEntry?.index
+ const index=((_t58)=>_t58==null?void 0:((_t59)=>_t59==null?void 0:_t59.index)(_t58.currentEntry))(window.navigation)
  const delta=watchRoute.index-index
  if(index>=0&&watchRoute.index>=0&&delta)history.go(delta)
- else if(history.state?.libraryView&&watchRoute.back===(location.hash||'#home'))history.forward()
+ else if(((_t60)=>_t60==null?void 0:_t60.libraryView)(history.state)&&watchRoute.back===(location.hash||'#home'))history.forward()
  else history.back()
 }
 function confirmExit(){
@@ -1358,7 +1369,7 @@ function leaveWatch(){
  watchRoute=null
  window.removeEventListener('beforeunload',warnBeforeUnload)
  if(exitDialog.open)exitDialog.close()
- flush?.()
+ ((_t61)=>_t61==null?void 0:_t61())(flush)
  control=flush=null
  document.body.classList.remove('watching')
 }
@@ -1367,7 +1378,7 @@ function leaveWatch(){
 function play(c,i=0){
  if(!c||exitDialog.open)return
  const path='#watch/'+encodeURIComponent(c.id)+'/'+i
- const state=page==='watch'?history.state:{jayiBack:location.hash||'#home',y:scrollY,query:$('#query')?.value,offsets:[...document.querySelectorAll('.strip')].map(el=>el.scrollLeft)}
+ const state=page==='watch'?history.state:{jayiBack:location.hash||'#home',y:scrollY,query:((_t62)=>_t62==null?void 0:_t62.value)($('#query')),offsets:[...document.querySelectorAll('.strip')].map(el=>el.scrollLeft)}
  if(panel.open)panel.close()
  if(c.online)write('watchTitle',c)
  if(page!=='watch')history.replaceState({libraryView:state},'',location.href)
@@ -1377,7 +1388,7 @@ function play(c,i=0){
 }
 async function showWatch(){
  page='watch'
- watchRoute={hash:location.hash,back:history.state?.jayiBack,index:window.navigation?.currentEntry?.index}
+ watchRoute={hash:location.hash,back:((_t63)=>_t63==null?void 0:_t63.jayiBack)(history.state),index:((_t64)=>_t64==null?void 0:((_t65)=>_t65==null?void 0:_t65.index)(_t64.currentEntry))(window.navigation)}
  window.addEventListener('beforeunload',warnBeforeUnload)
  document.body.classList.add('watching')
  document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'))
@@ -1390,7 +1401,7 @@ async function showWatch(){
   const id=decodeURIComponent(encoded)
   if(token!==watchVersion)return
   const cached=read('watchTitle',null)
-  if(!find(id)&&cached?.id===id&&cached.online)merge([cached])
+  if(!find(id)&&(cached==null?void 0:cached.id)===id&&cached.online)merge([cached])
   if(!find(id)&&/^(mal|ani)-[1-9]\d{0,8}$/.test(id))await loadAnimeTitle(id)
   const c=find(id)
   if(!c)throw Error()
@@ -1401,10 +1412,10 @@ async function showWatch(){
    await animeEpisodeInfo(c)
    if(token!==watchVersion)return
   }
-  if(!Number.isInteger(i)||i<0||i>=(c.eps?.length||1))throw Error()
+  if(!Number.isInteger(i)||i<0||i>=(((_t66)=>_t66==null?void 0:_t66.length)(c.eps)||1))throw Error()
   document.title=c.title+' · jayi'
-  const ep=c.eps?.[i]
-  const next=i+1<c.eps?.length
+  const ep=((_t67)=>_t67==null?void 0:_t67[i])(c.eps)
+  const next=i+1<((_t68)=>_t68==null?void 0:_t68.length)(c.eps)
   container.innerHTML=`<div class="watch-layout ${ep?'with-episodes':''}">
    <div class="watch-column">
    <div id="stage" class="watch-stage">
@@ -1454,7 +1465,7 @@ async function showWatch(){
 }
 function backToLibrary(){
  returnState=history.state
- if(history.state?.jayiBack)history.back()
+ if(((_t69)=>_t69==null?void 0:_t69.jayiBack)(history.state))history.back()
  else location.hash='home'
 }
 // Expand the existing stage so cross-origin players keep their session.
@@ -1463,7 +1474,7 @@ async function toggleFullscreen(){
  if(!stage||exitDialog.open)return
  if(stage.classList.contains('window-full')){
   stage.classList.remove('window-full')
-  $('#enter-fullscreen')?.focus({preventScroll:true})
+  ((_t70)=>_t70==null?void 0:_t70.focus({preventScroll:true}))($('#enter-fullscreen'))
   return
  }
  if(document.fullscreenElement||document.webkitFullscreenElement){
@@ -1497,7 +1508,7 @@ async function loadAnimeTitle(id){
  }catch(error){
   if(kind!=='mal')throw error
   const data=await api('https://api.jikan.moe/v4/anime/'+value)
-  if(numberId(data.data?.mal_id)===Number(value))record=jikanRecord(data.data)
+  if(numberId(((_t71)=>_t71==null?void 0:_t71.mal_id)(data.data))===Number(value))record=jikanRecord(data.data)
  }
  if(record)merge([{...record,id}])
 }
@@ -1507,14 +1518,14 @@ function animeEpisodeInfo(c){
  const request=(async()=>{
   if(!numberId(c.anilist)&&numberId(c.mal)){
    const rows=await aniRequest('query ($mal:Int){ Page(perPage:1){ media(idMal:$mal,type:ANIME,isAdult:false){ id } } }',{mal:c.mal})
-   c.anilist=numberId(rows[0]?.id)
+   c.anilist=numberId(((_t72)=>_t72==null?void 0:_t72.id)(rows[0]))
   }
   const id=numberId(c.anilist)
   if(!id)return
   const data=await api(animeOrigin+'/episodes/'+id)
-  if(numberId(data?.anilistId)!==id||!Array.isArray(data.episodes))return
+  if(numberId((data==null?void 0:data.anilistId))!==id||!Array.isArray(data.episodes))return
   for(const row of data.episodes){
-   const n=numberId(row?.number)
+   const n=numberId((row==null?void 0:row.number))
    if(!n||n>10000||row.airDate&&row.airDate>today)continue
    if(n>c.eps.length){
     if(!c.unknownCount&&!c.airing)continue
@@ -1544,7 +1555,7 @@ function aniweebMedia(html){
   if(typeof source!=='string'||!source.trim())return []
   const url=new URL(source,animeOrigin).href
   const subtitles=Array.isArray(data.subtitles)?data.subtitles.map(row=>typeof row==='string'?row:{
-   url:row?.url||row?.src||row?.file,label:row?.label||row?.lang,kind:row?.kind
+   url:(row==null?void 0:row.url)||(row==null?void 0:row.src)||(row==null?void 0:row.file),label:(row==null?void 0:row.label)||(row==null?void 0:row.lang),kind:(row==null?void 0:row.kind)
   }):[]
   return videoLinks({sources:[{url,subtitles,isM3U8:!data.mp4}]},'Aniweeb')
  }catch{return []}
@@ -1555,7 +1566,7 @@ function decodeVidcloud(raw){
  const text=typeof raw==='object'&&raw.encrypted?raw.data:raw
  if(typeof text!=='string'||!text)return null
  try{
-  let b64=text.replaceAll('-','+').replaceAll('_','/')
+  let b64=text.replace(/-/g,'+').replace(/_/g,'/')
   while(b64.length%4)b64+='='
   const bin=atob(b64)
   const bytes=new Uint8Array(bin.length)
@@ -1579,27 +1590,27 @@ async function vidcloudVideos(id,episode,track,signal){
   const sourceUrl=location.protocol==='file:'?vidcloudOrigin+sourcePath:'/api/aniweeb?path='+encodeURIComponent(sourcePath)
   const raw=await playerRequest(sourceUrl,signal,false,{},7000).catch(()=>null)
   const data=decodeVidcloud(raw)
-  if(!Array.isArray(data?.sources)||!data.sources.length)continue
+  if(!Array.isArray((data==null?void 0:data.sources))||!data.sources.length)continue
   const subtitles=(Array.isArray(data.tracks)?data.tracks:[])
-   .filter(t=>t?.kind!=='thumbnails'&&!/\[ass\]/i.test(t?.label||''))
-   .map(t=>({url:t?.file||t?.url,label:t?.label||t?.lang,kind:t?.kind}))
+   .filter(t=>(t==null?void 0:t.kind)!=='thumbnails'&&!/\[ass\]/i.test((t==null?void 0:t.label)||''))
+   .map(t=>({url:(t==null?void 0:t.file)||(t==null?void 0:t.url),label:(t==null?void 0:t.label)||(t==null?void 0:t.lang),kind:(t==null?void 0:t.kind)}))
   const links=videoLinks({
    sources:data.sources.map(s=>({
-    url:s?.file||s?.url,
+    url:(s==null?void 0:s.file)||(s==null?void 0:s.url),
     subtitles,
-    isM3U8:s?.type==='hls'||/manifest\.m3u8|\/api\/hls\/manifest/i.test(s?.file||s?.url||'')
+    isM3U8:(s==null?void 0:s.type)==='hls'||/manifest\.m3u8|\/api\/hls\/manifest/i.test((s==null?void 0:s.file)||(s==null?void 0:s.url)||'')
    }))
   },'Aniweeb')
   if(links.length)return links.map(item=>({
    ...item,
    src:vidcloudProxy(item.src),
-   subs:item.subs.map(s=>typeof s==='string'?vidcloudProxy(s):{...s,url:vidcloudProxy(s?.url||s?.src||s?.file)})
+   subs:item.subs.map(s=>typeof s==='string'?vidcloudProxy(s):{...s,url:vidcloudProxy((s==null?void 0:s.url)||(s==null?void 0:s.src)||(s==null?void 0:s.file))})
   }))
  }
  return []
 }
 async function aniweebVideos(c,ep,lang,signal){
- const ani=numberId(c.anilist),mal=numberId(c.mal),episode=numberId(ep?.n)
+ const ani=numberId(c.anilist),mal=numberId(c.mal),episode=numberId((ep==null?void 0:ep.n))
  if(!episode||(!ani&&!mal))return []
  const path=ani?'ani/'+ani:'mal/'+mal
  const track=lang==='dub'?'dub':'sub'
@@ -1609,8 +1620,8 @@ async function aniweebVideos(c,ep,lang,signal){
  const readServer=async n=>{
   const page=await playerRequest(embed+(n?'&server='+n:''),signal,true,{redirect:'error'},7000)
   if(!n){
-   defaultNumber=numberId(page.match(/"server"\s*:\s*(\d+)/)?.[1])
-   iframeAni=numberId(page.match(/vidcloud\.sbs\/embed\/ani\/(\d+)\//i)?.[1])
+   defaultNumber=numberId(((_t73)=>_t73==null?void 0:_t73[1])(page.match(/"server"\s*:\s*(\d+)/)))
+   iframeAni=numberId(((_t74)=>_t74==null?void 0:_t74[1])(page.match(/vidcloud\.sbs\/embed\/ani\/(\d+)\//i)))
   }
   return aniweebMedia(page)
  }
@@ -1628,9 +1639,9 @@ async function aniweebVideos(c,ep,lang,signal){
   if(fallback.length||signal.aborted)return fallback
  }
  const list=await playerRequest(animeOrigin+'/servers/ani/'+resolvedId+'/'+query,signal,false,{},4000)
- if(signal.aborted||numberId(list?.anilistId)!==resolvedId||numberId(list.episode)!==episode||
+ if(signal.aborted||numberId((list==null?void 0:list.anilistId))!==resolvedId||numberId(list.episode)!==episode||
     list.track!==track||!Array.isArray(list.servers))return []
- const servers=[...new Set(list.servers.map(row=>numberId(row?.server)).filter(n=>n&&n!==defaultNumber))]
+ const servers=[...new Set(list.servers.map(row=>numberId((row==null?void 0:row.server))).filter(n=>n&&n!==defaultNumber))]
  const options=await Promise.all(servers.slice(0,4).map(n=>readServer(n).catch(()=>[])))
  return options.flat()
 }
@@ -1644,7 +1655,7 @@ async function mappedAnime(c,signal){
  if(!key)return null
  if(animeMappings.has(key))return animeMappings.get(key)
  const data=await playerRequest('https://api.ani.zip/mappings?'+key,signal)
- if(signal.aborted||!data?.mappings)return null
+ if(signal.aborted||!(data==null?void 0:data.mappings))return null
  const m=data.mappings
  if(numberId(m.mal_id)&&numberId(c.mal)&&Number(m.mal_id)!==Number(c.mal))return null
  if(numberId(m.anilist_id)&&numberId(c.anilist)&&Number(m.anilist_id)!==Number(c.anilist))return null
@@ -1659,13 +1670,13 @@ async function animeByTitle(c,signal){
  const type=c.format==='MOVIE'?'movie':'series'
  const data=await playerRequest(cine+'/catalog/'+type+'/top/search='+encodeURIComponent(c.title)+'.json',signal)
  const matches=(data.metas||[]).filter(m=>/^tt\d+$/.test(m.id)&&!m.adult&&
-  m.genres?.some(g=>g==='Animation'||g==='Anime')&&normalize(m.name||'')===normalize(c.title)&&
+  ((_t75)=>_t75==null?void 0:_t75.some(g=>g==='Animation'||g==='Anime'))(m.genres)&&normalize(m.name||'')===normalize(c.title)&&
   String(m.year||m.releaseInfo||m.released).slice(0,4)===String(c.year))
  return matches.length===1?matches[0].id:null
 }
 async function episodeRoute(c,ep,signal){
  let id=numberId(c.tmdb)||(/^tt[0-9]+$/.test(c.id)?c.id:null)
- let season=ep?.season,n=ep?.n
+ let season=(ep==null?void 0:ep.season),n=(ep==null?void 0:ep.n)
  if(c.group==='anime'){
   if(Number(c.mal)===21&&numberId(n))return 'tv/37854/'+onePieceStarts.filter(first=>first<=n).length+'/'+n
   const mapped=animeTV[c.mal]
@@ -1674,14 +1685,14 @@ async function episodeRoute(c,ep,signal){
   }else{
    const data=await mappedAnime(c,signal).catch(()=>null)
    if(signal.aborted)return null
-   const m=data?.mappings||{},e=data?.episodes?.[n]
+   const m=(data==null?void 0:data.mappings)||{},e=((_t76)=>_t76==null?void 0:((_t77)=>_t77==null?void 0:_t77[n])(_t76.episodes))(data)
    id=numberId(m.themoviedb_id)||id||(/^tt\d+$/.test(c.imdb)?c.imdb:null)
    if(!id){
     id=await animeByTitle(c,signal).catch(()=>null)
     if(id)c.imdb=id
    }
-   season=numberId(e?.seasonNumber)||numberId(e?.season)||numberId(m.tvdbseason)||season
-   n=numberId(e?.episodeNumber)||numberId(e?.episode)||n
+   season=numberId((e==null?void 0:e.seasonNumber))||numberId((e==null?void 0:e.season))||numberId(m.tvdbseason)||season
+   n=numberId((e==null?void 0:e.episodeNumber))||numberId((e==null?void 0:e.episode))||n
   }
   if(id&&c.format==='MOVIE')return 'movie/'+id
  }
@@ -1689,7 +1700,7 @@ async function episodeRoute(c,ep,signal){
  return ep?'tv/'+id+'/'+season+'/'+n:'movie/'+id
 }
 function watchPlayer(c,i){
- const ep=c.eps?.[i],surface=$('#surface'),bar=$('#players')
+ const ep=((_t78)=>_t78==null?void 0:_t78[i])(c.eps),surface=$('#surface'),bar=$('#players')
  const isAnime=c.group==='anime'
  const isSeries=c.group==='series'&&!!ep
  const hasDirect=directSources(c,ep).length>0
@@ -1726,7 +1737,7 @@ function watchPlayer(c,i){
   state.textContent='Trying a different server for this episode…'
  }
  function select(mode,automatic=false){
-  flush?.()
+  ((_t79)=>_t79==null?void 0:_t79())(flush)
   control=flush=null
   if(!automatic)attempted.clear()
   attempted.add(mode)
@@ -1776,7 +1787,7 @@ function watchPlayer(c,i){
    sync(true)
    clearTimeout(waitTimer)
    ctl.abort()
-   frame?.remove()
+   ((_t80)=>_t80==null?void 0:_t80.remove())(frame)
   }
   surface.innerHTML='<div class="start-screen"><strong>Opening player…</strong><span class="loading-line"></span></div>'
   function playback(event,info){
@@ -1796,21 +1807,21 @@ function watchPlayer(c,i){
     finished=true
     delete progress[key];write('progress',progress)
     remember(c,i,'Finished')
-    if(i+1<c.eps?.length&&$('#auto')?.checked)play(c,i+1)
+    if(i+1<((_t81)=>_t81==null?void 0:_t81.length)(c.eps)&&((_t82)=>_t82==null?void 0:_t82.checked)($('#auto')))play(c,i+1)
    }
   }
   if(mode==='stellar'&&hasStellar){
    const url=new URL('/en/watch/embed/tv/'+[c.tmdb,ep.season,ep.n].join('-'),stellarOrigin)
    url.search='autoPlay=true&nextButton=false&autoNext=false'
    const resume=pos(c,i)
-   if(resume?.t>0&&resume.t<resume.d-1)url.searchParams.set('startAt',Math.floor(resume.t))
+   if((resume==null?void 0:resume.t)>0&&resume.t<resume.d-1)url.searchParams.set('startAt',Math.floor(resume.t))
    frame=document.createElement('iframe')
    frame.title=c.title+' · '+ep.title+' · Stellar'
    frame.referrerPolicy='strict-origin-when-cross-origin'
 
    frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media'
    frame.allowFullscreen=true
-   const init=()=>frame.contentWindow?.postMessage({type:'STELLAR_EMBED_INIT'},stellarOrigin)
+   const init=()=>((_t83)=>_t83==null?void 0:_t83.postMessage({type:'STELLAR_EMBED_INIT'},stellarOrigin))(frame.contentWindow)
    frame.addEventListener('load',init,{signal})
    frame.addEventListener('error',()=>fallback('Stellar could not load.'),{signal})
    window.addEventListener('message',e=>{
@@ -1858,7 +1869,7 @@ function watchPlayer(c,i){
    frame.allowFullscreen=true
    frame.src=url.href
    function send(command,value){
-    if(!signal.aborted)frame.contentWindow?.postMessage({source:'bingeapi_player_command',command,value},playerOrigin)
+    if(!signal.aborted)((_t84)=>_t84==null?void 0:_t84.postMessage({source:'bingeapi_player_command',command,value},playerOrigin))(frame.contentWindow)
    }
    control=action=>{
     if(action==='toggle')send('toggle')
@@ -1868,10 +1879,10 @@ function watchPlayer(c,i){
     }
    }
    window.addEventListener('message',e=>{
-    if(e.origin!==playerOrigin||e.source!==frame.contentWindow||e.data?.source!=='bingeapi_player')return
+    if(e.origin!==playerOrigin||e.source!==frame.contentWindow||((_t85)=>_t85==null?void 0:_t85.source)(e.data)!=='bingeapi_player')return
     const {event,info}=e.data
     if(event==='error'){
-     const message=typeof info==='string'?info:String(info?.message||'')
+     const message=typeof info==='string'?info:String((info==null?void 0:info.message)||'')
      const missing=/(?:show|title|series|movie|episode) (?:was |is |could )?not (?:be )?found/i.test(message)
      if(isSeries&&missing&&!useIMDb&&numberId(c.tmdb)&&/^tt\d+$/.test(c.id)){
       useIMDb=true
@@ -1914,7 +1925,7 @@ function watchPlayer(c,i){
   select(b.dataset.mode)
  }
  bar.querySelector('.refresh-player').onclick=()=>select(active)
- select(playerChoice?.id===c.id?playerChoice.mode:primary)
+ select((playerChoice==null?void 0:playerChoice.id)===c.id?playerChoice.mode:primary)
 }
 
 
@@ -1945,28 +1956,28 @@ function stremioPath(c,ep){
  const id=c.imdb||c.id
  if(!/^tt\d+$/.test(id))return ''
  if(c.group==='anime'&&c.format==='MOVIE')return 'movie/'+id+'.json'
- const s=animeTV[c.mal]?.[1]||ep?.season||1
+ const s=((_t86)=>_t86==null?void 0:_t86[1])(animeTV[c.mal])||(ep==null?void 0:ep.season)||1
  return (ep?'series/'+id+':'+s+':'+ep.n:'movie/'+id)+'.json'
 }
 // Lookup responses are data only. Never navigate to or render a provider page.
 function videoLinks(data,name,language){
- const rows=data?.streams||data?.sources
+ const rows=(data==null?void 0:data.streams)||(data==null?void 0:data.sources)
  if(!Array.isArray(rows))return []
  return rows.slice(0,80).flatMap(row=>{
   if(typeof row==='string')row={url:row}
-  const src=remoteURL(row?.url||row?.file)
-  if(!src||row.externalUrl||row.infoHash||row.behaviorHints?.proxyHeaders)return []
+  const src=remoteURL((row==null?void 0:row.url)||(row==null?void 0:row.file))
+  if(!src||row.externalUrl||row.infoHash||((_t87)=>_t87==null?void 0:_t87.proxyHeaders)(row.behaviorHints))return []
   const {pathname,hostname}=new URL(src)
   if(/(^|\.)(xxiku\.com|vidlink\.pro)$/i.test(hostname))return []
   if(/\.(?:html?|php|js|exe|zip|mkv|avi|mpd)$|\/(?:embed|iframe|ads?|popups?|preroll|vast|trailer|sample)(?:[./]|$)/i.test(pathname))return []
   const label=[row.type,row.quality,row.name,row.title,row.description].join(' ')
   let decoded
   try{decoded=decodeURIComponent(hostname+pathname)}catch{return []}
-  if(row.adult||row.nsfw||row.isAdult||/\b(?:embed|iframe|trailer|sample|advertisement|preroll|porn\w*|xxx|adult|nsfw|hentai|explicit|erotica)\b/i.test((label+' '+decoded).replaceAll('_',' ')))return []
+  if(row.adult||row.nsfw||row.isAdult||/\b(?:embed|iframe|trailer|sample|advertisement|preroll|porn\w*|xxx|adult|nsfw|hentai|explicit|erotica)\b/i.test((label+' '+decoded).replace(/_/g,' ')))return []
   const lang=/\bdub(?:bed)?\b/i.test(label)?'dub':/\bsub(?:bed)?\b/i.test(label)?'sub':''
   if(language&&lang&&lang!==language)return []
   const hls=/\.m3u8\b/i.test(src)||row.isM3U8===true||/mpegurl|\bhls\b|m3u8/i.test(label)
-  const height=Number(label.match(/\b(360|480|540|720|1080|1440|2160)p?\b/i)?.[1])||0
+  const height=Number(((_t88)=>_t88==null?void 0:_t88[1])(label.match(/\b(360|480|540|720|1080|1440|2160)p?\b/i)))||0
   const unknown=!hls&&!/\.(mp4|webm|m4v|ogv)$/i.test(pathname)
   const english=/\b(?:eng|english)\b/i.test(label)
   return [{name,src,hls,height,unknown,english,online:true,subs:row.subtitles||row.tracks||data.subtitles||[]}]
@@ -1977,17 +1988,17 @@ async function animeLinks(c,ep,lang,signal){
  let id=numberId(c.anilist)
  if(!id){
   const rows=await aniRequest('query ($mal:Int){ Page(perPage:1){ media(idMal:$mal,type:ANIME,isAdult:false){id} } }',{mal:c.mal})
-  id=numberId(rows[0]?.id)
+  id=numberId(((_t89)=>_t89==null?void 0:_t89.id)(rows[0]))
   if(!id||signal.aborted)return []
   c.anilist=id
  }
  const list=await playerRequest(base+'episodes/'+id,signal)
  const paths=[]
  for(const provider of Object.values((list.results||list).providers||{})){
-  const eps=provider?.episodes?.[lang]
+  const eps=((_t90)=>_t90==null?void 0:((_t91)=>_t91==null?void 0:_t91[lang])(_t90.episodes))(provider)
   if(!Array.isArray(eps))continue
-  const e=eps.find(item=>Number(item.number??item.episode??item.episodeNumber)===ep.n)
-  const path=String(e?.id||'').replace(/^\/?(?:api\/)?/,'')
+  const e=eps.find(item=>Number(item.number!=null?item.number:item.episode!=null?item.episode:item.episodeNumber)===ep.n)
+  const path=String((e==null?void 0:e.id)||'').replace(/^\/?(?:api\/)?/,'')
   if(/^watch\/[\w-]+\/\d+\/(sub|dub)\/[\w.-]+$/.test(path)&&path.split('/')[2]===String(id)&&path.split('/')[3]===lang)paths.push(path)
  }
  if(!paths.length)return []
@@ -2009,7 +2020,7 @@ async function lookupVideos(mirror,path,lang,signal){
   const params=new URLSearchParams({mirror:String(mirror),path})
   result=await playerRequest('./api/sources?'+params,signal,false,{headers:{'X-Jayi':'lookup'}})
  }
- if(!Array.isArray(result?.streams))throw Error('Invalid source list')
+ if(!Array.isArray((result==null?void 0:result.streams)))throw Error('Invalid source list')
  return videoLinks(result,mirror?'Backup':'Primary',lang)
 }
 function findStreams(c,ep,lang,signal){
@@ -2061,7 +2072,7 @@ function captionMenu(signal,c,ep){
  const render=()=>{
   if(!track||!cues)return
   track.mode='hidden'
-  while(track.cues?.length)track.removeCue(track.cues[0])
+  while(((_t92)=>_t92==null?void 0:_t92.length)(track.cues))track.removeCue(track.cues[0])
   const offset=Number(delay.value)||0
   for(const [start,end,line] of cues)if(end+offset>0)track.addCue(new VTTCue(Math.max(0,start+offset),end+offset,line))
   track.mode='showing'
@@ -2074,8 +2085,8 @@ function captionMenu(signal,c,ep){
   if(track)track.mode='disabled'
   cues=null
   if(hls){
-   hls.subtitleDisplay=!!row?.embedded
-   hls.subtitleTrack=row?.embedded?row.index:-1
+   hls.subtitleDisplay=!!(row==null?void 0:row.embedded)
+   hls.subtitleTrack=(row==null?void 0:row.embedded)?row.index:-1
   }
   if(!row||!video||row.embedded)return
   try{
@@ -2083,7 +2094,7 @@ function captionMenu(signal,c,ep){
    const input=await playerRequest(row.url,signal,true)
    if(signal.aborted||seq!==request)return
    cues=parseCaptions(input)
-   track??=video.addTextTrack('subtitles','jayi')
+   if(!track)track=video.addTextTrack('subtitles','jayi')
    delay.disabled=false
    render()
    tip.textContent=''
@@ -2095,7 +2106,7 @@ function captionMenu(signal,c,ep){
  }
  select.onchange=()=>{
   const row=active()
-  choice=row?.label||'Off'
+  choice=(row==null?void 0:row.label)||'Off'
   write(preference,choice)
   choose(row)
  }
@@ -2151,7 +2162,7 @@ function captionMenu(signal,c,ep){
  }
 }
 function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
- const ep=c.eps?.[i],key=progressKey(c,i)
+ const ep=((_t93)=>_t93==null?void 0:_t93[i])(c.eps),key=progressKey(c,i)
  const stage=$('#surface')
  $('#controls').innerHTML=`
  <div class="media-options">
@@ -2175,7 +2186,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
  const language=aniweeb?$('#anime-track'):$('#language')
  if(language){
   language.value=read('language','sub')==='dub'?'dub':'sub'
-  if(aniweeb&&ep?.[language.value]===false){
+  if(aniweeb&&((_t94)=>_t94==null?void 0:_t94[language.value])(ep)===false){
    const other=language.value==='sub'?'dub':'sub'
    if(ep[other]===true)language.value=other
   }
@@ -2187,7 +2198,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
  function waiting(text,skip=false){
   stage.innerHTML='<div class="start-screen">'+backdrop+'<strong role="status">'+esc(text)+'</strong><span class="loading-line"></span>'+(skip?'<button class="btn" id="skip-source">Skip source</button>':'')+'</div>'
  }
- let resume=pos(c,i)?.t||0,playing=true
+ let resume=((_t95)=>_t95==null?void 0:_t95.t)(pos(c,i))||0,playing=true
  const current=()=>videos[index]
  function screen(){
   if(c.group==='series')$('#player-state').textContent='Direct could not play this episode. Choose another player below the video.'
@@ -2217,7 +2228,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
   ready=false
   const old=video
   video=null
-  engine?.destroy()
+  ((_t96)=>_t96==null?void 0:_t96.destroy())(engine)
   engine=null
   if(old){old.pause();old.removeAttribute('src');old.load();old.remove()}
  }
@@ -2230,9 +2241,9 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
   if(!videos.length)return
   choices(source,videos.map((v,n)=>[n,v.name+' '+(n+1)+(v.height?' · '+v.height+'p':'')+(failed.has(n)?' · failed':'')]),index)
   if(!current())return
-  if(engine?.levels.length){
+  if(((_t97)=>_t97==null?void 0:_t97.levels.length)(engine)){
    const levels=engine.levels.map((l,n)=>[n,l.height?l.height+'p':Math.round(l.bitrate/1000)+' kbps']).reverse()
-   choices(quality,[[-1,'Auto'],...levels],engine.manualLevel??-1)
+   choices(quality,[[-1,'Auto'],...levels],engine.manualLevel!=null?engine.manualLevel:-1)
    return
   }
   const variants=new Map()
@@ -2247,12 +2258,12 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
  function advance(){
   if(signal.aborted||video)return
   const viable=(v,n)=>!failed.has(n)&&(!v.online||failed.size<8)
-  const alternate=videos.findIndex((v,n)=>viable(v,n)&&v.name!==current()?.name)
+  const alternate=videos.findIndex((v,n)=>viable(v,n)&&v.name!==((_t98)=>_t98==null?void 0:_t98.name)(current()))
   const next=alternate>=0?alternate:videos.findIndex(viable)
   if(next>=0){mount(next);return}
   if((aniweeb||c.online)&&!searched){
    searched=true
-   const tasks=aniweeb?[aniweebVideos(c,ep,language.value,signal)]:findStreams(c,ep,language?.value,signal)
+   const tasks=aniweeb?[aniweebVideos(c,ep,language.value,signal)]:findStreams(c,ep,(language==null?void 0:language.value),signal)
    pending=tasks.length
    for(const task of tasks)task.then(add).catch(()=>errors++).finally(()=>{pending--;advance()})
   }
@@ -2301,7 +2312,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
   if(item.online)$('#skip-source').onclick=fail
   v.onerror=()=>{
    if(!live())return
-   if(item.unknown&&!ready&&v.error?.code===4){
+   if(item.unknown&&!ready&&((_t99)=>_t99==null?void 0:_t99.code)(v.error)===4){
     item.unknown=false
     item.hls=true
     mount(n)
@@ -2322,7 +2333,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
    clearTimeout(timer)
    if(item.online){
     if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<(c.group==='anime'?60:300))return fail()
-    stage.querySelector('.start-screen')?.remove()
+    ((_t100)=>_t100==null?void 0:_t100.remove())(stage.querySelector('.start-screen'))
     v.hidden=false
    }
    ready=true
@@ -2351,13 +2362,13 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
    if(!live())return
    save(true)
    remember(c,i,'Finished')
-   if(i+1<c.eps?.length&&$('#auto')?.checked)play(c,i+1)
+   if(i+1<((_t101)=>_t101==null?void 0:_t101.length)(c.eps)&&((_t102)=>_t102==null?void 0:_t102.checked)($('#auto')))play(c,i+1)
   }
   try{
    if(item.hls){
     const Hls=await loadHls().catch(()=>null)
     if(!live())return
-    if(Hls?.isSupported()){
+    if(((_t103)=>_t103==null?void 0:_t103.isSupported())(Hls)){
      const h=engine=new Hls({maxBufferLength:24,backBufferLength:30,enableWorker:false,interstitialsController:null,enableInterstitialPlayback:false})
      const tracks=()=>{
       if(!live())return
@@ -2419,7 +2430,7 @@ $('#search').onclick=()=>{
  else location.hash='search'
 }
 document.addEventListener('keydown',e=>{
- if(e.key==='/'&&!panel.open&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches?.('input,textarea,select')){
+ if(e.key==='/'&&!panel.open&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!((_t104)=>_t104.matches==null?void 0:_t104.matches('input,textarea,select'))(e.target)){
   closePickers()
   e.preventDefault()
   if($('#query'))$('#query').focus()
@@ -2441,7 +2452,7 @@ document.addEventListener('click',e=>{
  }
  if('back'in d){askToExit('back');return}
  const quick=e.target.closest('[data-quick]')
- if(quick){const c=find(quick.dataset.quick);play(c,latest(c)?.i||0);return}
+ if(quick){const c=find(quick.dataset.quick);play(c,((_t105)=>_t105==null?void 0:_t105.i)(latest(c))||0);return}
  if('retry'in d){b.disabled=true;b.textContent='Updating…';loadFeed(d.retry)}
  if('close'in d)panel.close()
  if('open'in d){prepare(find(d.open),()=>detail(find(d.open)))}
@@ -2479,7 +2490,7 @@ panel.onclose=()=>{
  document.querySelectorAll('.strip').forEach((s,i)=>s.scrollLeft=offsets.get(s.parentElement.querySelector('h2').textContent)||0)
  window.scrollTo(0,y)
 }
-window.addEventListener('pagehide',e=>{if(!e.persisted)flush?.()})
+window.addEventListener('pagehide',e=>{if(!e.persisted)((_t106)=>_t106==null?void 0:_t106())(flush)})
 window.onhashchange=()=>{
  if(!watchRoute){go();return}
  if(location.hash===watchRoute.hash){
@@ -2505,5 +2516,5 @@ main.addEventListener('touchend',e=>{
  if(!gesture)return
  const p=e.changedTouches[0],dx=p.clientX-gesture[0],dy=p.clientY-gesture[1]
  gesture=null
- if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*2)document.querySelector('[data-step="'+(dx<0?1:-1)+'"]')?.click()
+ if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*2)((_t107)=>_t107==null?void 0:_t107.click())(document.querySelector('[data-step="'+(dx<0?1:-1)+'"]'))
 },{passive:true})
