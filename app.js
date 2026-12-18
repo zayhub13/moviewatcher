@@ -1277,7 +1277,7 @@ function longAnimeList(c,index,watching){
   }
  }
  picker.onchange()
- ((_t53)=>_t53==null?void 0:((_t54)=>_t54==null?void 0:_t54({block:'nearest'}))(_t53.scrollIntoView))(box.querySelector('.playing'))
+ const _playing=box.querySelector('.playing');if(_playing&&_playing.scrollIntoView)_playing.scrollIntoView({block:'nearest'})
 }
 function detail(c){
  const current=latest(c)
