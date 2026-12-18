@@ -1,4 +1,19 @@
 'use strict'
+if(!Array.prototype.flat)Array.prototype.flat=function(d=1){return d>0?this.reduce((a,v)=>a.concat(Array.isArray(v)?v.flat(d-1):v),[]):this.slice()}
+if(!Array.prototype.flatMap)Array.prototype.flatMap=function(fn,t){return this.map(fn,t).flat(1)}
+if(typeof Element!=='undefined'&&!Element.prototype.replaceChildren){
+ Element.prototype.replaceChildren=function(...nodes){
+  while(this.firstChild)this.removeChild(this.firstChild)
+  for(const n of nodes)this.appendChild(typeof n==='string'?document.createTextNode(n):n)
+ }
+}
+if(typeof AbortController==='undefined'){
+ window.AbortController=function(){
+  const listeners=[]
+  this.signal={aborted:false,addEventListener(_,fn){listeners.push(fn)},removeEventListener(_,fn){const i=listeners.indexOf(fn);if(i>=0)listeners.splice(i,1)}}
+  this.abort=()=>{if(this.signal.aborted)return;this.signal.aborted=true;for(const fn of listeners.slice())fn()}
+ }
+}
 const $=s=>document.querySelector(s)
 const main=$('main'), panel=$('#panel')
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
