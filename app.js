@@ -616,7 +616,7 @@ const normalize=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
 const movieFeeds=new Map()
 let movieObserver
 function stopMovieScroll(){
- ((_t25)=>_t25==null?void 0:_t25.disconnect())(movieObserver)
+ ;((_t25)=>_t25==null?void 0:_t25.disconnect())(movieObserver)
  movieObserver=null
 }
 function movieFeed(genre){
@@ -728,7 +728,7 @@ function movieGrid(section,items,genre,pop=false){
  }
  async function fetchPage(){
   if(loading||feed.done||!button.isConnected)return
-  ((_t30)=>_t30==null?void 0:_t30.unobserve(button))(movieObserver)
+  ;((_t30)=>_t30==null?void 0:_t30.unobserve(button))(movieObserver)
   loading=true
   const request=nextMovies(feed)
   draw()
@@ -738,7 +738,7 @@ function movieGrid(section,items,genre,pop=false){
  }
  function load(){
   if(!button.isConnected)return
-  ((_t31)=>_t31==null?void 0:_t31.unobserve(button))(movieObserver)
+  ;((_t31)=>_t31==null?void 0:_t31.unobserve(button))(movieObserver)
   if(shown.size<order.size){
    view.limit+=batch
    draw()
@@ -1109,7 +1109,7 @@ function animateBrowse(){
  if(!main.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const frame=$('.hero .copy')||$('.catalog-heading')||$('.cal-top')||$('.page h1')
  const ease='cubic-bezier(.21,.75,.25,1)'
- ((_t49)=>_t49==null?void 0:_t49.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:320,easing:ease}))(frame)
+ ;((_t49)=>_t49==null?void 0:_t49.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:320,easing:ease}))(frame)
  const grid=$('.grid')||$('.strip')||$('.agenda')
  if(!grid)return
  for(const [i,card] of Array.from(grid.children).slice(0,8).entries()){
@@ -1384,7 +1384,7 @@ function leaveWatch(){
  watchRoute=null
  window.removeEventListener('beforeunload',warnBeforeUnload)
  if(exitDialog.open)exitDialog.close()
- ((_t61)=>_t61==null?void 0:_t61())(flush)
+ ;((_t61)=>_t61==null?void 0:_t61())(flush)
  control=flush=null
  document.body.classList.remove('watching')
 }
@@ -1489,7 +1489,7 @@ async function toggleFullscreen(){
  if(!stage||exitDialog.open)return
  if(stage.classList.contains('window-full')){
   stage.classList.remove('window-full')
-  ((_t70)=>_t70==null?void 0:_t70.focus({preventScroll:true}))($('#enter-fullscreen'))
+  ;((_t70)=>_t70==null?void 0:_t70.focus({preventScroll:true}))($('#enter-fullscreen'))
   return
  }
  if(document.fullscreenElement||document.webkitFullscreenElement){
@@ -1752,7 +1752,7 @@ function watchPlayer(c,i){
   state.textContent='Trying a different server for this episode…'
  }
  function select(mode,automatic=false){
-  ((_t79)=>_t79==null?void 0:_t79())(flush)
+  ;((_t79)=>_t79==null?void 0:_t79())(flush)
   control=flush=null
   if(!automatic)attempted.clear()
   attempted.add(mode)
@@ -1802,7 +1802,7 @@ function watchPlayer(c,i){
    sync(true)
    clearTimeout(waitTimer)
    ctl.abort()
-   ((_t80)=>_t80==null?void 0:_t80.remove())(frame)
+   ;((_t80)=>_t80==null?void 0:_t80.remove())(frame)
   }
   surface.innerHTML='<div class="start-screen"><strong>Opening player…</strong><span class="loading-line"></span></div>'
   function playback(event,info){
@@ -2243,7 +2243,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
   ready=false
   const old=video
   video=null
-  ((_t96)=>_t96==null?void 0:_t96.destroy())(engine)
+  ;((_t96)=>_t96==null?void 0:_t96.destroy())(engine)
   engine=null
   if(old){old.pause();old.removeAttribute('src');old.load();old.remove()}
  }
@@ -2348,7 +2348,7 @@ function mediaPlayer(c,i,onExhausted,retryPlayer,aniweeb=false){
    clearTimeout(timer)
    if(item.online){
     if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<(c.group==='anime'?60:300))return fail()
-    ((_t100)=>_t100==null?void 0:_t100.remove())(stage.querySelector('.start-screen'))
+    ;((_t100)=>_t100==null?void 0:_t100.remove())(stage.querySelector('.start-screen'))
     v.hidden=false
    }
    ready=true
