@@ -7,3 +7,6 @@ sessions-*.json
 *.log
 *.tmp
 node_modules/
+*.sqlite*
+owner-key.txt
+.jayi/

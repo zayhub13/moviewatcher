@@ -9,7 +9,7 @@ const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8')
 test('public entry point loads calendar and library in order',()=>{
  const html=read('index.html')
  const scripts=[...html.matchAll(/<script defer src="([^"?]+)/g)].map(m=>m[1])
- assert.deepEqual(scripts,['calendar.js','app.js'])
+ assert.deepEqual(scripts,['calendar.js','features.js','discovery.js','app.js'])
  for(const file of scripts)new Script(read(file),{filename:file})
  assert.doesNotMatch(read('app.js'),/jayiAccount|\/auth\//)
 })
@@ -44,4 +44,12 @@ test('aniweeb proxy validates paths and rewrites VidCloud manifest URLs',async t
  assert.equal(upstream.mock.calls[0].arguments[0],'https://vidcloud.sbs/stream/manifest.m3u8?t=root')
  const text=await res.text()
  assert.match(text,/\/api\/aniweeb\?path=%2Fstream%2Fmanifest\.m3u8%3Ft%3Dabc123/)
+})
+test('aniweeb proxy serves the bounded VidCloud source lookup',async t=>{
+ const upstream=t.mock.method(globalThis,'fetch',async()=>Response.json({sources:[{file:'https://media.example/video.m3u8'}]}))
+ const path='/embed-2/v3/e-1/getSources?id=21-1-1-sub'
+ const res=await aniweebGET(new Request('https://example.org/api/aniweeb?path='+encodeURIComponent(path)))
+ assert.equal(res.status,200)
+ assert.equal(upstream.mock.calls[0].arguments[0],'https://vidcloud.sbs'+path)
+ assert.deepEqual(await res.json(),{sources:[{file:'https://media.example/video.m3u8'}]})
 })

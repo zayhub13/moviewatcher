@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.cjs --desktop",
+    "start": "node --watch server.cjs --desktop",
     "build": "node build.cjs",
     "test": "node --test"
   },

@@ -9,3 +9,6 @@ sessions-*.json
 *.tmp
 .DS_Store
 Thumbs.db
+*.sqlite*
+owner-key.txt
+.jayi/

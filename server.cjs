@@ -9,7 +9,18 @@ const port = process.argv.includes('--wifi') ? 4391 : process.argv.includes('--d
 const lan = process.argv.includes('--wifi')
 const sourceHandler=import('./api/sources.js')
 const aniweebHandler=import('./api/aniweeb.js')
-const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',jpg:'image/jpeg',svg:'image/svg+xml'}
+async function runHub(req,res){
+ try{
+  const host=req.headers.host||''
+  const allowed=['127.0.0.1','localhost']
+  if(lan)for(const item of Object.values(os.networkInterfaces()).flat())allowed.push(item.address)
+  if(!allowed.some(ip=>host===ip+':'+port))return res.writeHead(403).end()
+  const request=new Request('http://'+host+'/api/hub',{method:'POST',headers:req.headers,body:req,duplex:'half'})
+  const reply=await (await import('./api/hub.js')).handle(request,req.socket.remoteAddress)
+  res.writeHead(reply.status,Object.fromEntries(reply.headers)).end(Buffer.from(await reply.arrayBuffer()))
+ }catch{if(!res.headersSent)res.writeHead(503).end()}
+}
+const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',jpg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml'}
 async function runApi(handler,req,res){
  const controller=new AbortController()
  res.once('close',()=>controller.abort())
@@ -32,10 +43,11 @@ const server=http.createServer((req,res)=>{
     res.setHeader('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
     const url=req.url.split('?')[0]
+    if(url==='/api/hub')return req.method==='POST'?runHub(req,res):fail(405)
     if(!['GET','HEAD'].includes(req.method))return fail(405)
     if(url==='/api/sources')return req.method==='GET'?runApi(sourceHandler,req,res):fail(405)
     if(url==='/api/aniweeb')return req.method==='GET'?runApi(aniweebHandler,req,res):fail(405)
-    const asset=['/index.html','/app.js','/calendar.js','/style.css','/logo.svg'].includes(url)
+    const asset=['/index.html','/app.js','/calendar.js','/features.css','/features.js','/discovery.css','/discovery.js','/style.css','/logo.svg','/covers.webp','/library.webp','/skyline.webp','/scenes.webp','/anime.webp'].includes(url)
     const file=url==='/'?path.join(root,'index.html'):asset?path.join(root,url):null
     if(!file || !fs.existsSync(file)) return fail(404)
     const {size}=fs.statSync(file)

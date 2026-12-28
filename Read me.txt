@@ -2,14 +2,50 @@
 
 Double-click Start jayi.cmd and keep its window open. The local site opens
 at http://127.0.0.1:4392/ on your computer. Use Ctrl+C to stop the server.
-Node.js is required. No extra packages or keys are needed.
+Use Node.js 24. The launchers reload the server when its code changes.
+If you started Jayi with an older launcher, close that server window
+and open Start jayi.cmd once to activate automatic reloading.
 
 BROWSE
-Jayi opens directly into the library. Anyone who can reach the site
-can use it. Saved titles, history and progress stay in the current browser
-and are shared by people using the same browser profile and site address.
-Use the shortcuts on Home or the Genres and Collections menus on Movies,
-Series and Anime. Pick a collection first to narrow it by genre.
+Choose Start browsing to enter the library. The rotating covers on the
+welcome page are decorative. Turn on reduced motion on your device to
+stop the animation. To go straight to Home, bookmark the /#home URL.
+
+Anyone who can reach the site can browse as a guest. Select the profile
+icon and choose Manage profiles to switch or add viewers. Guest data stays
+in that browser. Sign in on another device using the same Jayi server
+to sync a profile. Guest history stays separate from accounts.
+
+Start on Home with Surprise me, Advanced filters or For you.
+Use title details to organize your watchlist, rate titles or see
+anime watch order. Open the release calendar for upcoming episodes.
+Turn on Hide episode spoilers from your profile.
+My List groups saved titles, watch history and statistics.
+Use the All saved menu to filter titles by watch status.
+
+On the watch page, use Remember to choose a preferred player for the
+title. Report a problem sends a note to your Jayi site owner. Custom
+skip times and picture-in-picture use Luna or Direct.
+
+Open Comments in movie details or scroll below the player. Anyone can
+read comments. Sign in to leave one public comment per movie per account.
+Removing a comment does not let you post again. Use up to 500
+characters, avoid links and do not repeat the same text across movies.
+
+Open Profile > Administration. Enter the owner key and your account
+details if you're signed out. The local owner key is in
+%USERPROFILE%\.jayi\owner-key.txt after the community service starts.
+Keep the key private. Use HTTPS when signing in remotely. See README.md
+for database setup, privacy and hosting details.
+Use Catalog to feature or hide titles by name, then select Save catalog.
+Moderate movie comments in Reviews > Comments.
+Find requests and reports in Inbox. Manage the announcement and
+maintenance mode in Settings.
+
+Use the shortcuts on Home or the Genres and Categories menus on Movies,
+Series and Anime. Pick a category first to narrow it by genre.
+Recent popular includes releases from this year and last year. Select
+Popular to browse all years. Use View all on a home row for more titles.
 Choose All titles to clear filters. Coming soon opens that tab's calendar.
 Calendar shows selected upcoming releases by month. Filter by type or
 choose a date to check for additional series and anime episodes. Choose
@@ -34,8 +70,7 @@ Use Back to return to your library. Choose Keep watching or press Escape
 to cancel leaving the player. Choose Exit player to leave. Closing or
 refreshing a tab may show the browser's own warning instead.
 Change seasons, pick episodes or enable
-optional autoplay in the episode list. Saved titles and progress are local
-to your browser and site address.
+optional autoplay in the episode list.
 
 HISTORY
 Open My List > Watch history for the last 100 distinct movies and episodes.
@@ -47,7 +82,7 @@ WATCH
 Mr. Robot, season 1, episode 1 opens at
 http://127.0.0.1:4392/#watch/tt4158110/0 while the desktop server is running.
 The pilot opens in Stellar first. If the player does not respond within
-18 seconds, Jayi tries BingeAPI. If the player loads but the video stalls,
+18 seconds, Jayi tries Nova. If the player loads but the video stalls,
 choose another player below the video. Stellar is also available on the
 other Mr. Robot episodes. Use its own controls inside the video.
 
@@ -61,16 +96,16 @@ saved resume time. Its frame blocks popups and top-level navigation.
 The provider describes its embeds as ad-free. Jayi cannot verify the
 content of external players.
 
-BingeAPI is the default player for movies and TV episodes. Press Play
+Nova is the default player for movies and TV episodes. Press Play
 inside the player if the browser pauses it. Select a different server
-inside BingeAPI, use Reload, or switch to Direct below the video.
+inside Nova, use Reload, or switch to Direct below the video.
 For series, Try another server changes the preferred servers for the
-current episode. If BingeAPI reports that all sources failed, Jayi tries
+current episode. If Nova reports that all sources failed, Jayi tries
 Direct. A blank frame may require switching manually.
 
-BingeAPI runs in a separate frame and receives the title ID and episode.
-It advertises no ads. Jayi cannot verify or filter the content of that
-frame or the streams it delivers. Switch to Direct to close the frame.
+Nova runs in a separate frame and receives the title ID and episode.
+Jayi cannot verify or filter that frame or its streams. Switch to
+Direct to close the frame.
 Do not install software or provide login or payment details to a player.
 Source availability and quality depend on third parties and your region.
 Use sources you have permission to access.
@@ -90,7 +125,7 @@ HLS.js interstitials. Ads recorded into a video may still appear.
 
 On Direct, tap the picture or move your pointer to see the controls.
 Use Space or K for play and pause, J and L to skip ten seconds, F for
-full screen and M for mute. BingeAPI has its own on-screen controls.
+full screen and M for mute. Nova has its own on-screen controls.
 Continue watching and autoplay depend on playback events.
 
 PHONE
@@ -102,16 +137,17 @@ ANIME
 Open Anime or search a title. Use Load more anime, More airing anime
 or More anime results to continue through the catalog. Seasons can have
 separate listings. The anime catalog uses AniList with Jikan as a backup.
+Select a season in the title details or the Episodes panel next to the
+player. On phones, the panel is below the player. Browsing seasons
+keeps the current video playing until you pick an episode. Next season
+opens the following season from the last episode when available.
 
-Anime opens in Aniweeb by default. Choose BingeAPI or Direct below the
-video if needed. A manual choice stays active while changing episodes
-of that title. Reloading the site restores the default.
-
-Select Sub or Dub below the player. Jayi checks Aniweeb for video
-files and playlists and plays them with its own controls. It skips
-external player pages that can open advertising tabs. If Aniweeb has
-no playable video, Jayi tries Direct for that episode. Choose BingeAPI
-if neither has a working stream. Ads recorded in the video may remain.
+Anime opens in Luna by default. Select Sub or Dub below the player.
+Jayi plays MP4 files and HLS playlists with its built-in controls.
+Jayi skips external Luna player pages that can open ad tabs.
+If no compatible video plays, Jayi switches to Nova for that
+episode. Choose Luna to retry. Ads in a video or a third-party
+player may still appear.
 
 Player documentation
 https://stellar.rip/en/api

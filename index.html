@@ -5,25 +5,31 @@
 <meta http-equiv="Content-Security-Policy" content="frame-src https://bingeapi.st https://stellar.rip/en/watch/embed/tv/; script-src 'self' https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#090a0b">
 <title>jayi — Movies, Series & Anime</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=anime-6">
-<link rel="preload" as="image" href="https://image.tmdb.org/t/p/original/63JYqhefGrbVg0YqZ3xWqn0pwT2.jpg">
+<link rel="stylesheet" href="style.css?v=library-1">
+<link rel="stylesheet" href="discovery.css?v=1">
+<link rel="stylesheet" href="features.css?v=comments-1">
 <script defer src="calendar.js"></script>
-<script defer src="app.js?v=anime-13"></script>
-<script type="module" src="analytics.js"></script>
+<script defer src="features.js?v=comments-2"></script>
+<script defer src="discovery.js?v=1"></script>
+<script defer src="app.js?v=library-4"></script>
 </head>
-<body>
+<body class="welcome">
 <header>
 <a class="brand" href="#home"><img src="logo.svg" width="38" height="38" alt="">jayi</a>
 <nav aria-label="Main"></nav>
 <div class="actions">
 <button id="search" aria-label="Search all" title="Search all"></button>
+<a class="identity" href="#profile" aria-label="Profile and settings" title="Profile and settings"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg></a>
 </div>
 </header>
 <main></main>
-<dialog id="panel"></dialog>
+<button id="to-top" aria-label="Back to top" hidden>
+ <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="20" pathLength="100"/><path d="M22 29V15M15 22l7-7 7 7"/></svg>
+</button>
+<dialog id="panel" aria-labelledby="panel-title"></dialog>
 <dialog id="exit-player" aria-labelledby="exit-title" aria-describedby="exit-detail">
  <div class="box">
   <h2 id="exit-title">Are you sure you want to exit?</h2>
